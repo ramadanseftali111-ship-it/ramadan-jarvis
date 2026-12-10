@@ -15,8 +15,8 @@ New-Item -ItemType Directory -Force "$Build\core", "$Build\mongodb", "$Build\fro
 Write-Host "== 1/4 holografik arayüz (frontend) derleniyor" -ForegroundColor Cyan
 Push-Location (Join-Path $Root "frontend")
 rm -Force yarn.lock -ErrorAction SilentlyContinue
-yarn install; if ($LASTEXITCODE) { throw "yarn install başarısız" }
-yarn build;  if ($LASTEXITCODE) { throw "frontend derlemesi başarısız" }
+yarn install --mode update-lockfile; if ($LASTEXITCODE) { throw "yarn install başarısız" }
+yarn build;                          if ($LASTEXITCODE) { throw "frontend derlemesi başarısız" }
 Pop-Location
 Copy-Item -Recurse "$Root\frontend\dist\*" "$Build\frontend\"
 
