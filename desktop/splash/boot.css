@@ -1,0 +1,14 @@
+html, body { margin: 0; height: 100%; background: #02060d; color: #cfe9f5; font-family: "Segoe UI", system-ui, sans-serif; }
+.boot { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+.ring { width: 112px; height: 112px; border-radius: 50%; display: grid; place-items: center; position: relative;
+  border: 1px solid rgba(56, 214, 255, 0.35); box-shadow: 0 0 40px rgba(56, 214, 255, 0.18) inset, 0 0 60px rgba(56, 214, 255, 0.12); }
+.ring::before { content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid transparent;
+  border-top-color: #38d6ff; border-right-color: rgba(56, 214, 255, 0.4); animation: spin 1.6s linear infinite; }
+.glyph { font-size: 34px; font-weight: 600; color: #7ee6ff; text-shadow: 0 0 18px rgba(56, 214, 255, 0.7); }
+h1 { margin: 10px 0 0; font-size: 15px; letter-spacing: 0.32em; font-weight: 600; }
+h1 em { font-style: normal; color: #38d6ff; }
+#status { margin: 0; font-size: 12px; letter-spacing: 0.18em; color: #7fa6b8; text-transform: uppercase; }
+.hint { max-width: 460px; text-align: center; font-size: 12px; color: #f6c177; line-height: 1.6; }
+.failed .ring::before { animation: none; border-top-color: #f6c177; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ring::before { animation-duration: 6s; } }

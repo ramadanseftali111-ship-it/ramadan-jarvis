@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'" />
+<title>Hakkında</title>
+<style>
+  body { margin: 0; padding: 22px 24px; background: #030712; color: #cffafe; font: 13.5px "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; gap: 14px; align-items: center; margin-bottom: 16px; }
+  header img { width: 52px; height: 52px; }
+  h1 { margin: 0; font-size: 16px; letter-spacing: .08em; color: #67e8f9; }
+  .muted { color: rgba(207, 250, 254, .6); font-size: 12.5px; }
+  dl { display: grid; grid-template-columns: 92px 1fr; gap: 6px 12px; margin: 0 0 14px; }
+  dt { color: rgba(207, 250, 254, .55); } dd { margin: 0; word-break: break-all; }
+  .box { border: 1px solid rgba(34, 211, 238, .3); border-radius: 10px; padding: 12px 14px; background: rgba(8, 47, 73, .35); margin-bottom: 12px; }
+  .label { font-size: 11px; letter-spacing: .12em; color: #67e8f9; margin-bottom: 6px; }
+  code { display: block; font: 12.5px Consolas, "Cascadia Mono", monospace; color: #e0f2fe; word-break: break-all; user-select: all; }
+  .row { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  button { padding: 7px 14px; border-radius: 8px; border: 1px solid rgba(34, 211, 238, .4); background: transparent; color: #a5f3fc; font: inherit; cursor: pointer; transition: background-color .15s; }
+  button.primary { background: #0e7490; color: #ecfeff; border-color: #22d3ee; }
+  button:hover { background: rgba(34, 211, 238, .14); }
+  button:disabled { opacity: .5; cursor: default; }
+  .ok { color: #86efac; } .bad { color: #fca5a5; } .warn { color: #fde68a; }
+</style>
+</head>
+<body>
+  <header>
+    <img src="icon.ico" alt="" />
+    <div>
+      <h1>RAMADAN J.A.R.V.I.S.</h1>
+      <div class="muted">Sürüm <span id="version" data-testid="about-version">…</span></div>
+    </div>
+  </header>
+  <dl>
+    <dt>Sunucu</dt><dd id="server" data-testid="about-server">…</dd>
+    <dt>Electron</dt><dd id="electron" data-testid="about-electron">…</dd>
+  </dl>
+
+  <div class="box">
+    <div class="label">BU SÜRÜMÜN RESMÎ KURULUM DOSYASI · SHA-256</div>
+    <code id="official-sha" data-testid="about-official-sha256">yükleniyor…</code>
+    <div id="official-status" class="muted" data-testid="about-official-status" style="margin-top:6px"></div>
+    <div class="row">
+      <button id="copy" data-testid="about-copy-sha256-button" disabled>SHA-256'yı kopyala</button>
+      <button id="verify" class="primary" data-testid="about-verify-file-button">Dosyayı doğrula…</button>
+    </div>
+  </div>
+
+  <div class="box" id="result-box" style="display:none">
+    <div class="label">DOĞRULAMA SONUCU</div>
+    <div id="result-title" data-testid="about-verify-result"></div>
+    <code id="result-sha" data-testid="about-verify-file-sha256" style="margin-top:6px"></code>
+  </div>
+  <div class="muted">Windows'ta elle: <code style="display:inline">certutil -hashfile JARVIS-Setup-x.y.z.exe SHA256</code></div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  let official = "";
+  window.jarvisAbout.get().then((a) => {
+    $("version").textContent = a.version;
+    $("server").textContent = a.server;
+    $("electron").textContent = a.electron;
+    if (a.release) {
+      official = a.release.sha256;
+      $("official-sha").textContent = official;
+      $("official-status").textContent = `${a.release.file_name} · ${a.release.size.toLocaleString("tr-TR")} bayt · kaynak: JARVIS sunucusu`;
+      $("copy").disabled = false;
+    } else {
+      $("official-sha").textContent = "Doğrulanamadı";
+      $("official-status").innerHTML = "";
+      const s = document.createElement("span");
+      s.className = "warn";
+      s.textContent = a.error ? `Sunucudan alınamadı: ${a.error}` : "Bu sürüm için sunucuda yayınlanmış SHA-256 kaydı yok.";
+      $("official-status").appendChild(s);
+    }
+  });
+  $("copy").onclick = async () => { await window.jarvisAbout.copy(official); $("copy").textContent = "Kopyalandı ✓"; setTimeout(() => ($("copy").textContent = "SHA-256'yı kopyala"), 1500); };
+  $("verify").onclick = async () => {
+    $("verify").disabled = true; $("verify").textContent = "Hesaplanıyor…";
+    try {
+      const r = await window.jarvisAbout.verify();
+      if (!r) return;
+      $("result-box").style.display = "block";
+      $("result-sha").textContent = r.sha256;
+      const t = $("result-title");
+      if (r.match) { t.className = "ok"; t.textContent = `✓ ${r.file}: resmî ${r.official.version} kurulum dosyasıyla birebir aynı.`; }
+      else if (r.official) { t.className = "bad"; t.textContent = `✗ ${r.file}: SHA-256 resmî ${r.official.version} değeriyle EŞLEŞMİYOR. Bu dosyayı çalıştırmayın.`; }
+      else { t.className = "warn"; t.textContent = `${r.file}: karşılaştırılacak resmî kayıt bulunamadı${r.error ? " (" + r.error + ")" : ""}.`; }
+    } finally { $("verify").disabled = false; $("verify").textContent = "Dosyayı doğrula…"; }
+  };
+</script>
+</body>
+</html>

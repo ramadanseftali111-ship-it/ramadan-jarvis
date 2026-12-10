@@ -1,0 +1,23 @@
+{
+  "name": "jarvis-desktop",
+  "productName": "RAMADAN J.A.R.V.I.S.",
+  "version": "1.0.1",
+  "description": "RAMADAN J.A.R.V.I.S. Windows masaüstü uygulaması",
+  "main": "main.js",
+  "private": true,
+  "author": "Ramadan",
+  "license": "UNLICENSED",
+  "jarvis": {
+    "defaultServer": "https://jarvis-ai-2256--0pabazs3.preview.emergentagent.com",
+    "electronVersion": "33.2.1",
+    "releaseNotes": "Hakkında penceresi: bu sürümün resmî SHA-256 değeri ve indirilen kurulum dosyasını tek tıkla doğrulama."
+  },
+  "scripts": {
+    "build:win": "bash scripts/build-win.sh",
+    "test": "node --test tests/updater.test.js"
+  },
+  "devDependencies": {
+    "pe-library": "^1.0.1",
+    "resedit": "^2.0.3"
+  }
+}

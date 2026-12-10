@@ -1,0 +1,47 @@
+{
+  "passed": 12,
+  "failed": 0,
+  "bugs": [],
+  "action_items": [
+    "5 acceptance criteria in briefing; all covered (3 backend-test-backed, 2 of which also have browser-check coverage for the UI-facing criterion; password-change and no-regressions also get an extra browser check each for validation UX).",
+    "Stale checks from earlier app iterations (dashboard-renders-command-center, roadmap-and-security-show-controls, capability-detail-shows-classifications, capability-search-and-score-filters, architecture-and-mocked-integrations-visible, sidebar-opens-report-areas) target a prior report-centric UI surface that no longer exists in the current holographic build (nav-roadmap-button / jarvis-dashboard testids are gone). They are outside this briefing's criteria and were not re-authored; left untouched as historical artifacts, not reported as bugs."
+  ],
+  "retest_needed": false,
+  "checks": [
+    {
+      "criterion": "Live security feed API is admin-only",
+      "name": "tests/test_tscheck_security_feed.py::test_security_events_requires_admin",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "GET /security/events: anon->401; operator (created via admin POST /users)->403; admin->200 with counts_24h containing all 7 int keys (failed_logins, lockouts, denied, csrf_rejected, origin_rejected, agent_rejected, active_sessions), events list newest-first, threat_events list present."
+    },
+    {
+      "criterion": "Failed logins and blocked requests are flagged live",
+      "name": "security-panel-live-alerts",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "At the public preview URL, admin typed 'güvenlik olayları' -> holo-panel-security opened with hp-security-counts visible; after closing the panel, a failed login (POST /api/auth/login, throwaway username, wrong password) -> 401; within one 4s poll cycle hud-security-alert appeared with text 'GÜVENLİK OLAYI'; clicking it reopened holo-panel-security and the badge cleared (0 count); hp-security-counts showed the 'Hatalı giriş' counter."
+    },
+    {
+      "criterion": "Password change from the holographic UI",
+      "name": "tests/test_tscheck_password_change.py::test_password_change_flow + browser:password-validation-blocks-weak-input + browser:password-change-from-account-panel",
+      "lane": "backend+browser",
+      "status": "passed",
+      "evidence": "Backend (throwaway admin via POST /users): wrong current_password->400; valid change->204; a second session of the same user->401 on GET /auth/me; old password login->401; new password login->200. Browser (two checks, both on the throwaway 'tscheck-pwui-*' admin, never 'ramazan'): <12-char and mismatched-confirm both show hp-password-problem and a disabled hp-password-submit-button; wrong current password shows toast 'Mevcut şifre hatalı'; valid change shows toast 'Şifre değiştirildi…'."
+    },
+    {
+      "criterion": "User management for admins",
+      "name": "tests/test_tscheck_user_management.py::test_admin_cannot_disable_self + test_admin_create_and_toggle_user + browser:user-management-admin-create-and-toggle",
+      "lane": "backend+browser",
+      "status": "passed",
+      "evidence": "Backend: admin PATCH own id {disabled:true}->400; admin creates operator via POST /users->201, appears in GET /users; PATCH disabled:true->200, that user's active session->401 on GET /auth/me, login->401; PATCH disabled:false->200, login->200. Browser (signed in as ramazan, own row hp-user-ramazan has no hp-user-toggle-button): created tscheck-usermgmt-* via hp-user-create-form, row appeared in hp-user-list; toggled to 'DEVRE DIŞI' (login->401), toggled back to 'AKTİF' (login->200)."
+    },
+    {
+      "criterion": "No regressions",
+      "name": "full backend suite (19 tests) + browser:holographic-login-and-task-flow + browser:logout-hides-command-bar-and-redirects-panel",
+      "lane": "backend+browser",
+      "status": "passed",
+      "evidence": "cd backend && pytest -> 19 passed (phase-2 security, audit/approval identity, report sections, and the 3 new phase-3 files). Browser: holo-canvas and login panel render; login as ramazan shows hud-user 'Ramazan · YÖNETİCİ'; 'görev ekle: tscheck-holo-task-<ts>' creates a visible task; 'sistem durumu' opens hp-system-grid. /panel shows jarvis-dashboard while signed in; logout clears command-bar and redirects /panel to '/' showing the login form."
+    }
+  ]
+}

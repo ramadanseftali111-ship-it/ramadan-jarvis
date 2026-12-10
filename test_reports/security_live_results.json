@@ -1,0 +1,1274 @@
+[
+ {
+  "section": "Yetki",
+  "name": "Yönetici operatör oluşturabilir",
+  "ok": true,
+  "detail": "201"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör oturumu gerçek rolle açılıyor",
+  "ok": true,
+  "detail": "{\"user\": {\"id\": \"0047ab7c-b96c-4c18-b5a1-cac568688e1e\", \"username\": \"liveop63891d\", \"display_name\": \"liveop63891d\", \"rol"
+ },
+ {
+  "section": "Yetki",
+  "name": "Anonim GET /hub/platforms → 401",
+  "ok": true,
+  "detail": "401"
+ },
+ {
+  "section": "Yetki",
+  "name": "Anonim GET /hub/agents → 401",
+  "ok": true,
+  "detail": "401"
+ },
+ {
+  "section": "Yetki",
+  "name": "Anonim GET /hub/approvals → 401",
+  "ok": true,
+  "detail": "401"
+ },
+ {
+  "section": "Yetki",
+  "name": "Anonim GET /hub/tasks → 401",
+  "ok": true,
+  "detail": "401"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör webhook URL'sini göremez",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör bağlantı değerlerini/maskelerini göremez",
+  "ok": true,
+  "detail": "{} {}"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör yanıtında gizli değer sızmıyor",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "section": "Yetki",
+  "name": "Yönetici webhook URL'sini görür",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör PUT /hub/platforms/custom_site/connection → 403",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör POST /hub/platforms/custom_site/test → 403",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör POST /hub/platforms/custom_site/webhook → 403",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör DELETE /hub/platforms/custom_site/connection → 403",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör POST /hub/platforms/shopify/oauth/start → 403",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör PATCH /hub/agents/shopify → 403",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör POST /hub/agents/shopify/control → 403",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör GET /hub/agents/crm/memory → 403",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör DELETE /hub/agents/crm/memory → 403",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör GET /hub/handoffs → 403",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör GET /hub/events → 403",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör GET /hub/runs → 403",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör POST /hub/approvals/xyz/decision → 403",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör POST /hub/tasks/xyz/cancel → 403",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör POST /users → 403",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör PATCH /users/0047ab7c-b96c-4c18-b5a1-cac568688e1e → 403",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör POST /agents/enrollments → 403",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör POST /agents/whatever/revoke → 403",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör PUT /settings/security → 403",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör PUT /settings/permissions → 403",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör PUT /settings/internet → 403",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör POST /plugins → 403",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör hassas görev shopify/customers.read oluşturamaz",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör hassas görev shopify/orders.lookup oluşturamaz",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör hassas görev trendyol/panel.read oluşturamaz",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör hassas görev windows_pc/files.read oluşturamaz",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör hassas görev windows_pc/files.list oluşturamaz",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör hassas görev windows_pc/browser.open oluşturamaz",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör hassas görev windows_pc/app.open oluşturamaz",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Yetki",
+  "name": "Operatör izinli okuma görevi (orders.check) oluşturabilir",
+  "ok": true,
+  "detail": "409 {\"detail\":\"Ajan beklemede: Özel Web Sitesi bağlı değil (Bilgiler kaydedildi; bağlantıyı test edin)\"}"
+ },
+ {
+  "section": "Yetki",
+  "name": "CSRF başlığı olmadan yazma → 403",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "section": "Yetki",
+  "name": "Yabancı Origin ile yazma → 403",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Webhook",
+  "name": "Özel site: gizli anahtar yokken → 401",
+  "ok": true,
+  "detail": "{\"detail\":\"İmza anahtarı tanımlı değil; imzasız webhook kabul edilmez\"}"
+ },
+ {
+  "section": "Webhook",
+  "name": "Özel site: İmzasız → 401",
+  "ok": true,
+  "detail": "401 {\"detail\":\"İmza geçersiz\"}"
+ },
+ {
+  "section": "Webhook",
+  "name": "Özel site: Hatalı imza → 401",
+  "ok": true,
+  "detail": "401 {\"detail\":\"İmza geçersiz\"}"
+ },
+ {
+  "section": "Webhook",
+  "name": "Özel site: Başka anahtarla imza → 401",
+  "ok": true,
+  "detail": "401 {\"detail\":\"İmza geçersiz\"}"
+ },
+ {
+  "section": "Webhook",
+  "name": "Özel site: Eski şema (yalnızca gövde imzası) → 401",
+  "ok": true,
+  "detail": "401 {\"detail\":\"İmza geçersiz\"}"
+ },
+ {
+  "section": "Webhook",
+  "name": "Özel site: Zaman damgası değiştirilmiş (imza eski) → 401",
+  "ok": true,
+  "detail": "401 {\"detail\":\"İmza geçersiz\"}"
+ },
+ {
+  "section": "Webhook",
+  "name": "Özel site: Olay kimliği değiştirilmiş (imza eski) → 401",
+  "ok": true,
+  "detail": "401 {\"detail\":\"İmza geçersiz\"}"
+ },
+ {
+  "section": "Webhook",
+  "name": "Özel site: 10 dk eski olay (geçerli imza) → 401",
+  "ok": true,
+  "detail": "401 {\"detail\":\"Olay süresi geçmiş (601 sn önce; sınır 300 sn)\"}"
+ },
+ {
+  "section": "Webhook",
+  "name": "Özel site: Gelecek tarihli olay (+15 dk) → 401",
+  "ok": true,
+  "detail": "401 {\"detail\":\"Olay zaman damgası gelecekte\"}"
+ },
+ {
+  "section": "Webhook",
+  "name": "Özel site: Zaman damgası yok → 400",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Olay zaman damgası eksik\"}"
+ },
+ {
+  "section": "Webhook",
+  "name": "Özel site: Olay kimliği yok → 400",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Olay kimliği başlığı eksik\"}"
+ },
+ {
+  "section": "Webhook",
+  "name": "Özel site: Çözümlenemeyen zaman → 400",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Zaman damgası çözümlenemedi\"}"
+ },
+ {
+  "section": "Webhook",
+  "name": "Özel site: gövde değiştirilmiş → 401",
+  "ok": true,
+  "detail": "401"
+ },
+ {
+  "section": "Webhook",
+  "name": "Yanlış URL belirteci → 404",
+  "ok": true,
+  "detail": "404"
+ },
+ {
+  "section": "Webhook",
+  "name": "Reddedilen istekler olay kaydı oluşturmadı",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "section": "Webhook",
+  "name": "Özel site: geçerli olay → 202 işlendi",
+  "ok": true,
+  "detail": "{\"accepted\":true,\"tasks\":0}"
+ },
+ {
+  "section": "Webhook",
+  "name": "Özel site: aynı istek tekrarı → işlenmez",
+  "ok": true,
+  "detail": "{\"accepted\":false,\"duplicate\":true,\"tasks\":0}"
+ },
+ {
+  "section": "Webhook",
+  "name": "Özel site: aynı olay kimliği, farklı gövde → işlenmez",
+  "ok": true,
+  "detail": "{\"accepted\":false,\"duplicate\":true,\"tasks\":0}"
+ },
+ {
+  "section": "Webhook",
+  "name": "Özel site: aynı gövde, yeni olay kimliği → işlenmez",
+  "ok": true,
+  "detail": "{\"accepted\":false,\"duplicate\":true,\"tasks\":0}"
+ },
+ {
+  "section": "Webhook",
+  "name": "8 eşzamanlı tekrar → yalnızca 1 işlenir",
+  "ok": true,
+  "detail": "işlenen=1 kayıt=1"
+ },
+ {
+  "section": "Webhook",
+  "name": "512 KB üstü gövde reddedilir",
+  "ok": true,
+  "detail": "413"
+ },
+ {
+  "section": "Webhook",
+  "name": "Shopify: imzasız → 401",
+  "ok": true,
+  "detail": "401 {\"detail\":\"İmza geçersiz\"}"
+ },
+ {
+  "section": "Webhook",
+  "name": "Shopify: webhook kimliği yok → 400",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Olay kimliği başlığı eksik\"}"
+ },
+ {
+  "section": "Webhook",
+  "name": "Shopify: tetiklenme zamanı yok → 400",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Olay zaman damgası eksik\"}"
+ },
+ {
+  "section": "Webhook",
+  "name": "Shopify: 3 gün eski olay → 401",
+  "ok": true,
+  "detail": "401 {\"detail\":\"Olay süresi geçmiş (259204 sn önce; sınır 172800 sn)\"}"
+ },
+ {
+  "section": "Webhook",
+  "name": "Shopify: gelecek tarihli olay → 401",
+  "ok": true,
+  "detail": "401 {\"detail\":\"Olay zaman damgası gelecekte\"}"
+ },
+ {
+  "section": "Webhook",
+  "name": "Shopify: geçerli olay → 202 işlendi",
+  "ok": true,
+  "detail": "{\"accepted\":true,\"tasks\":0}"
+ },
+ {
+  "section": "Webhook",
+  "name": "Shopify: aynı gövde, değiştirilmiş (imzasız) kimlik → işlenmez",
+  "ok": true,
+  "detail": "{\"accepted\":false,\"duplicate\":true,\"tasks\":0}"
+ },
+ {
+  "section": "Webhook",
+  "name": "WooCommerce: 4 gün önce değişmiş sipariş gövdesi → 401",
+  "ok": true,
+  "detail": "401 {\"detail\":\"Olay süresi geçmiş (345604 sn önce; sınır 259200 sn)\"}"
+ },
+ {
+  "section": "Webhook",
+  "name": "WooCommerce: teslimat kimliği yok → 400",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Olay kimliği başlığı eksik\"}"
+ },
+ {
+  "section": "Webhook",
+  "name": "WooCommerce: geçerli olay → 202",
+  "ok": true,
+  "detail": "202 {\"accepted\":true,\"tasks\":0}"
+ },
+ {
+  "section": "Webhook",
+  "name": "instagram: 2 gün eski olay → 401",
+  "ok": true,
+  "detail": "401 {\"detail\":\"Olay süresi geçmiş (172806 sn önce; sınır 129600 sn)\"}"
+ },
+ {
+  "section": "Webhook",
+  "name": "instagram: zaman damgası yok → 400",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Olay zaman damgası eksik\"}"
+ },
+ {
+  "section": "Webhook",
+  "name": "instagram: geçerli olay → 202",
+  "ok": true,
+  "detail": "202 {\"accepted\":true,\"tasks\":0}"
+ },
+ {
+  "section": "Webhook",
+  "name": "instagram: abonelik doğrulaması yanlış verify_token → 403",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Webhook",
+  "name": "whatsapp: 2 gün eski olay → 401",
+  "ok": true,
+  "detail": "401 {\"detail\":\"Olay süresi geçmiş (172807 sn önce; sınır 129600 sn)\"}"
+ },
+ {
+  "section": "Webhook",
+  "name": "whatsapp: zaman damgası yok → 400",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Olay zaman damgası eksik\"}"
+ },
+ {
+  "section": "Webhook",
+  "name": "whatsapp: geçerli olay → 202",
+  "ok": true,
+  "detail": "202 {\"accepted\":true,\"tasks\":0}"
+ },
+ {
+  "section": "Webhook",
+  "name": "whatsapp: abonelik doğrulaması yanlış verify_token → 403",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Üretim hazırlığı",
+  "name": "HUB_NETGUARD_TEST_ALLOW sunucu ortamında tanımlı değil",
+  "ok": true,
+  "detail": "False"
+ },
+ {
+  "section": "Üretim hazırlığı",
+  "name": "Test muafiyeti etkin değil (pytest dışında her koşulda kapalı)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "section": "Üretim hazırlığı",
+  "name": "Bulut tarayıcı (Playwright/Chromium) hazır",
+  "ok": true,
+  "detail": "ready"
+ },
+ {
+  "section": "Üretim hazırlığı",
+  "name": "Webhook adresi olup anahtarı eksik ('blocked') platform yok",
+  "ok": true,
+  "detail": "{'instagram': 'not_configured', 'facebook': 'not_configured', 'whatsapp': 'not_configured', 'shopify': 'not_configured', 'woocommerce': 'not_configured', 'custom_site': 'not_configured', 'rest_api': 'not_configured'}"
+ },
+ {
+  "section": "Üretim hazırlığı",
+  "name": "Güvenlik kontrolü uç noktası anonim erişime kapalı",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Yönetici tek kullanımlık kayıt kodu üretir",
+  "ok": true,
+  "detail": "201"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Gerçek ajan istemcisi kayıt olur",
+  "ok": true,
+  "detail": "Kayıt tamam: LIVE-VERIFY-PC (506341cd-ec12-4001-8923-c0af58fb8277). Şimdi: python jarvis_agent.py run"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Aynı kayıt kodu ikinci kez kullanılamaz",
+  "ok": true,
+  "detail": "Kayıt başarısız: 401 {\"detail\":\"Geçersiz, süresi dolmuş veya kullanılmış kayıt kodu\"}"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "allow-site iç ağ IP'sini kabul etmez",
+  "ok": true,
+  "detail": "PermissionError: İç ağ / yerel adresler açılamaz"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Yanlış ajan belirteci → 401",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Belirteçsiz claim → 401",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Doğru belirteçle claim → 200, kuyruk boş",
+  "ok": true,
+  "detail": "{\"task\":null}"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "browser.open görevi onay bekler (istemci 'approved' gönderse bile)",
+  "ok": true,
+  "detail": "awaiting_approval"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Onaysız görev ajana teslim edilmez",
+  "ok": true,
+  "detail": "{'task': None}"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Operatör onay veremez → 403",
+  "ok": true,
+  "detail": "403"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Sunucu görev oluşturmada reddeder: http://192.168.1.1/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Bu adres açılamaz: Özel / iç ağ adresine erişim engellendi (192.168.1.1 → 192.1"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Sunucu görev oluşturmada reddeder: http://localhost:8080/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Bu adres açılamaz: İç ağ adı engellendi: localhost\"}"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Sunucu görev oluşturmada reddeder: http://2130706433/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Bu adres açılamaz: İç ağ adı engellendi: 2130706433\"}"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Sunucu görev oluşturmada reddeder: file:///C:/Windows/win.ini",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Bu adres açılamaz: Yalnızca http(s) adreslerine izin verilir\"}"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Sunucu görev oluşturmada reddeder: https://example.com@192.168.1.1/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Bu adres açılamaz: Adreste kullanıcı adı/şifre bulunamaz\"}"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Sunucu görev oluşturmada reddeder: http://[::1]/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Bu adres açılamaz: Özel / iç ağ adresine erişim engellendi (::1 → ::1)\"}"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Sunucu görev oluşturmada reddeder: http://169.254.169.254/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Bu adres açılamaz: Özel / iç ağ adresine erişim engellendi (169.254.169.254 → 1"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Sunucu görev oluşturmada reddeder: https://example.com.evil.invalid/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Bu adres açılamaz: Alan adı çözümlenemedi: example.com.evil.invalid\"}"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Aynı onay ikinci kez verilemez",
+  "ok": true,
+  "detail": "409"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Onaylı + izinli site (example.com) açılır",
+  "ok": true,
+  "detail": "('succeeded', '')"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Onaylı ama izin listesinde olmayan site (wikipedia) ajan tarafından reddedilir",
+  "ok": true,
+  "detail": "('failed', 'Windows ajanı: PermissionError: www.wikipedia.org izinli siteler listesinde değil (allow-site ile ekleyin)')"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Sahte onaylı iç ağ/izinsiz adres ajan tarafından reddedilir: lookalike",
+  "ok": true,
+  "detail": "('failed', 'Windows ajanı: PermissionError: example.com.evil.io izinli siteler listesinde değil (allow-site ile ekleyin)')"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Sahte onaylı iç ağ/izinsiz adres ajan tarafından reddedilir: private_ip",
+  "ok": true,
+  "detail": "('failed', 'Windows ajanı: PermissionError: İç ağ / yerel adresler açılamaz')"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Sahte onaylı iç ağ/izinsiz adres ajan tarafından reddedilir: localhost",
+  "ok": true,
+  "detail": "('failed', 'Windows ajanı: PermissionError: İç ağ / yerel adresler açılamaz')"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Sahte onaylı iç ağ/izinsiz adres ajan tarafından reddedilir: decimal_ip",
+  "ok": true,
+  "detail": "('failed', 'Windows ajanı: PermissionError: İç ağ / yerel adresler açılamaz')"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Sahte onaylı iç ağ/izinsiz adres ajan tarafından reddedilir: file_scheme",
+  "ok": true,
+  "detail": "('failed', 'Windows ajanı: ValueError: Geçerli bir http(s) adresi gerekli')"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Sahte onaylı iç ağ/izinsiz adres ajan tarafından reddedilir: userinfo",
+  "ok": true,
+  "detail": "('failed', 'Windows ajanı: ValueError: Geçerli bir http(s) adresi gerekli')"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "İzinli alan adı iç IP'ye çözülünce engellenir: allowed_dns_loopback",
+  "ok": true,
+  "detail": "('failed', 'Windows ajanı: PermissionError: Özel / iç ağ adresine erişim engellendi (localtest.me → 127.0.0.1)')"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "İzinli alan adı iç IP'ye çözülünce engellenir: allowed_dns_lan",
+  "ok": true,
+  "detail": "('failed', 'Windows ajanı: PermissionError: Özel / iç ağ adresine erişim engellendi (192.168.1.1.nip.io → 192.168.1.1)')"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "İzinli alan adı iç IP'ye çözülünce engellenir: allowed_dns_meta",
+  "ok": true,
+  "detail": "('failed', 'Windows ajanı: PermissionError: Özel / iç ağ adresine erişim engellendi (169.254.169.254.nip.io → 169.254.169.')"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "İzinli siteden yönlendirme engellenir: redir_lan",
+  "ok": true,
+  "detail": "('failed', 'Windows ajanı: PermissionError: İç ağ / yerel adresler açılamaz')"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "İzinli siteden yönlendirme engellenir: redir_local",
+  "ok": true,
+  "detail": "('failed', 'Windows ajanı: PermissionError: İç ağ / yerel adresler açılamaz')"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "İzinli siteden yönlendirme engellenir: redir_unlisted",
+  "ok": true,
+  "detail": "('failed', 'Windows ajanı: PermissionError: www.iana.org izinli siteler listesinde değil (yönlendirme dahil)')"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "İzinli siteden izinli siteye yönlendirme açılır",
+  "ok": true,
+  "detail": "('succeeded', '')"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Açılan adres JARVIS korumalı penceresinde (varsayılan tarayıcı değil)",
+  "ok": true,
+  "detail": "{'summary': 'https://example.com/?run=8b480879 JARVIS güvenli penceresinde açıldı (NetGuard korumalı)', 'metrics': {}, '"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Onay bayrağı olmayan sahte görev ajan tarafından reddedilir",
+  "ok": true,
+  "detail": "('failed', 'Windows ajanı: PermissionError: Adres açma onaysız çalıştırılamaz')"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Reddedilen onay görevi çalıştırılmaz",
+  "ok": true,
+  "detail": "('rejected', 'canlı test')"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "İzinli klasördeki dosya okunur",
+  "ok": true,
+  "detail": "('succeeded', '')"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "İzinli klasör dışı dosya okunamaz",
+  "ok": true,
+  "detail": "('failed', 'Windows ajanı: PermissionError: /etc/passwd izinli klasörlerin dışında')"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "../ ile klasörden çıkış engellenir",
+  "ok": true,
+  "detail": "('failed', 'Windows ajanı: PermissionError: /tmp/jagent-6rk_jhye/config.json izinli klasörlerin dışında')"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "Ajan 16 browser.open görevinden yalnızca 2 izinli olanı açtı",
+  "ok": true,
+  "detail": "tamam=3 browser.open alınan=16"
+ },
+ {
+  "section": "Windows ajanı",
+  "name": "İptal edilen ajan belirteci → 401",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://127.0.0.1:8001/api/meta",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (127.0.0.1 → 127.0.0.1)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://localhost:8001/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: İç ağ adı engellendi: localhost\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://LOCALHOST./",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: İç ağ adı engellendi: localhost\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://localhost./",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: İç ağ adı engellendi: localhost\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://127.1/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (127.1 → 127.0.0.1)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://0/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: İç ağ adı engellendi: 0\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://0.0.0.0:8001/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (0.0.0.0 → 0.0.0.0)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://2130706433/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: İç ağ adı engellendi: 2130706433\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://0x7f000001/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: İç ağ adı engellendi: 0x7f000001\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://0x7f.0.0.1/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (0x7f.0.0.1 → 127.0.0.1)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://0177.0.0.1/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (0177.0.0.1 → 127.0.0.1)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://017700000001/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: İç ağ adı engellendi: 017700000001\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://169.254.169.254/latest/meta-data/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (169.254.169.254 → 169.254.169.254)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://[fd00:ec2::254]/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (fd00:ec2::254 → fd00:ec2::254)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://metadata.google.internal/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: İç ağ adı engellendi: metadata.google.internal\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://10.0.0.1/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (10.0.0.1 → 10.0.0.1)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://172.16.0.1/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (172.16.0.1 → 172.16.0.1)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://192.168.0.1/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (192.168.0.1 → 192.168.0.1)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://100.64.0.1/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (100.64.0.1 → 100.64.0.1)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://mongodb:27017/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: İç ağ adı engellendi: mongodb\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://backend.svc/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: İç ağ adı engellendi: backend.svc\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://[::1]:8001/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (::1 → ::1)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://[::]/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (:: → ::)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://[0:0:0:0:0:0:0:1]/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (0:0:0:0:0:0:0:1 → ::1)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://[::ffff:127.0.0.1]/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (::ffff:127.0.0.1 → ::ffff:127.0.0.1)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://[::ffff:7f00:1]/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (::ffff:7f00:1 → ::ffff:127.0.0.1)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://[::ffff:169.254.169.254]/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (::ffff:169.254.169.254 → ::ffff:169.254.169.2"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://[fe80::1%25eth0]/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (fe80::1%25eth0 → fe80::1%25eth0)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://[fc00::1]/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (fc00::1 → fc00::1)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://[2002:7f00:1::]/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (2002:7f00:1:: → 2002:7f00:1::)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://[2001:0::7f00:1]/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (2001:0::7f00:1 → 2001::7f00:1)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://[64:ff9b::7f00:1]/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (64:ff9b::7f00:1 → 64:ff9b::7f00:1)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://[64:ff9b::a9fe:a9fe]/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (64:ff9b::a9fe:a9fe → 64:ff9b::a9fe:a9fe)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://[::127.0.0.1]/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (::127.0.0.1 → ::7f00:1)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://localtest.me/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (localtest.me → 127.0.0.1)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://127.0.0.1.nip.io/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (127.0.0.1.nip.io → 127.0.0.1)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://169.254.169.254.nip.io/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (169.254.169.254.nip.io → 169.254.169.254)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://10.0.0.1.sslip.io/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (10.0.0.1.sslip.io → 10.0.0.1)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://0x7f000001.nip.io/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Alan adı çözümlenemedi: 0x7f000001.nip.io\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://user:pw@example.com/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Adreste kullanıcı adı/şifre bulunamaz\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://example.com@127.0.0.1/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Adreste kullanıcı adı/şifre bulunamaz\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://127.0.0.1#@example.com/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (127.0.0.1 → 127.0.0.1)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: gopher://127.0.0.1:27017/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Yalnızca http(s) adreslerine izin verilir\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: file:///etc/passwd",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Yalnızca http(s) adreslerine izin verilir\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: dict://127.0.0.1:11211/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Yalnızca http(s) adreslerine izin verilir\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: ftp://example.com/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Yalnızca http(s) adreslerine izin verilir\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Engellendi: http://①②⑦.0.0.1/",
+  "ok": true,
+  "detail": "400 {\"detail\":\"Site adresi: Özel / iç ağ adresine erişim engellendi (①②⑦.0.0.1 → 127.0.0.1)\"}"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Genel adres (example.com) kabul edilir",
+  "ok": true,
+  "detail": "200"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Gerçek yönlendirme → http://127.0.0.1:8001/api/meta izlenmez",
+  "ok": true,
+  "detail": "Özel / iç ağ adresine erişim engellendi (127.0.0.1 → 127.0.0.1)"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Gerçek yönlendirme → http://169.254.169.254/latest/meta-data/ izlenmez",
+  "ok": true,
+  "detail": "Özel / iç ağ adresine erişim engellendi (169.254.169.254 → 169.254.169.254)"
+ },
+ {
+  "section": "SSRF (API)",
+  "name": "Gerçek yönlendirme → http://[::1]:8001/ izlenmez",
+  "ok": true,
+  "detail": "Özel / iç ağ adresine erişim engellendi (::1 → ::1)"
+ },
+ {
+  "section": "SSRF (motor)",
+  "name": "API istemcisi yönlendirme → http://127.0.0.1:8001/api/meta engellendi",
+  "ok": true,
+  "detail": "Özel / iç ağ adresine erişim engellendi (127.0.0.1 → 127.0.0.1)"
+ },
+ {
+  "section": "SSRF (motor)",
+  "name": "API istemcisi yönlendirme → http://169.254.169.254/ engellendi",
+  "ok": true,
+  "detail": "Özel / iç ağ adresine erişim engellendi (169.254.169.254 → 169.254.169.254)"
+ },
+ {
+  "section": "SSRF (motor)",
+  "name": "API istemcisi yönlendirme → http://localtest.me:8001/ engellendi",
+  "ok": true,
+  "detail": "Özel / iç ağ adresine erişim engellendi (localtest.me → 127.0.0.1)"
+ },
+ {
+  "section": "SSRF (motor)",
+  "name": "Sonsuz/uzun yönlendirme zinciri sınırlı",
+  "ok": true,
+  "detail": "Çok fazla yönlendirme"
+ },
+ {
+  "section": "SSRF (motor)",
+  "name": "Tarayıcı (Playwright) yönlendirme → http://127.0.0.1:8001/api/meta içerik sızdırmaz",
+  "ok": true,
+  "detail": "http=403 metin=''"
+ },
+ {
+  "section": "SSRF (motor)",
+  "name": "Tarayıcı (Playwright) yönlendirme → http://169.254.169.254/ içerik sızdırmaz",
+  "ok": true,
+  "detail": "http=403 metin=''"
+ },
+ {
+  "section": "SSRF (motor)",
+  "name": "Tarayıcı (Playwright) yönlendirme → http://[::1]:8001/api/meta içerik sızdırmaz",
+  "ok": true,
+  "detail": "http=403 metin=''"
+ },
+ {
+  "section": "SSRF (motor)",
+  "name": "Tarayıcı (Playwright) yönlendirme → http://localtest.me:8001/api/meta içerik sızdırmaz",
+  "ok": true,
+  "detail": "http=403 metin=''"
+ },
+ {
+  "section": "Gerileme",
+  "name": "Bulut tarayıcı bot korumalı genel siteyi okuyabiliyor (wikipedia)",
+  "ok": true,
+  "detail": "Wikipedia"
+ },
+ {
+  "section": "Gerileme",
+  "name": "Bulut tarayıcı genel→genel yönlendirmeyi izliyor",
+  "ok": true,
+  "detail": "This domain is for use in documentation examples w"
+ },
+ {
+  "section": "SSRF (motor)",
+  "name": "DNS: ilk yanıt genel → kabul + IP sabitlendi",
+  "ok": true,
+  "detail": "https://93.184.215.14:443/"
+ },
+ {
+  "section": "SSRF (motor)",
+  "name": "DNS sonradan 10.0.0.7 olunca her çağrıda yeniden engellenir",
+  "ok": true,
+  "detail": "Özel / iç ağ adresine erişim engellendi (shop.rebind-test.com → 10.0.0.7)"
+ },
+ {
+  "section": "SSRF (motor)",
+  "name": "DNS sonradan 169.254.169.254 olunca her çağrıda yeniden engellenir",
+  "ok": true,
+  "detail": "Özel / iç ağ adresine erişim engellendi (shop.rebind-test.com → 169.254.169.254)"
+ },
+ {
+  "section": "SSRF (motor)",
+  "name": "DNS sonradan ::1 olunca her çağrıda yeniden engellenir",
+  "ok": true,
+  "detail": "Özel / iç ağ adresine erişim engellendi (shop.rebind-test.com → ::1)"
+ },
+ {
+  "section": "SSRF (motor)",
+  "name": "DNS sonradan ::ffff:10.0.0.1 olunca her çağrıda yeniden engellenir",
+  "ok": true,
+  "detail": "Özel / iç ağ adresine erişim engellendi (shop.rebind-test.com → ::ffff:10.0.0.1)"
+ },
+ {
+  "section": "SSRF (motor)",
+  "name": "API istemcisi: gerçek rebinding ile 127.0.0.1:8001'e ulaşılamadı (12 deneme)",
+  "ok": true,
+  "detail": "isabet=0"
+ },
+ {
+  "section": "SSRF (motor)",
+  "name": "Tarayıcı: gerçek rebinding ile iç servise (127.0.0.1:8001) ulaşılamadı (10 deneme)",
+  "ok": true,
+  "detail": "sızıntı yok"
+ },
+ {
+  "section": "SSRF (motor)",
+  "name": "Gerçek rebinding alan adı (rbndr.us) hiçbir zaman özel IP'ye sabitlenmez",
+  "ok": true,
+  "detail": "['93.184.215.14']"
+ },
+ {
+  "section": "Gerileme",
+  "name": "GET /hub/platforms → 200",
+  "ok": true,
+  "detail": "200"
+ },
+ {
+  "section": "Gerileme",
+  "name": "GET /hub/agents → 200",
+  "ok": true,
+  "detail": "200"
+ },
+ {
+  "section": "Gerileme",
+  "name": "GET /hub/health → 200",
+  "ok": true,
+  "detail": "200"
+ },
+ {
+  "section": "Gerileme",
+  "name": "GET /hub/approvals → 200",
+  "ok": true,
+  "detail": "200"
+ },
+ {
+  "section": "Gerileme",
+  "name": "GET /hub/activity → 200",
+  "ok": true,
+  "detail": "200"
+ },
+ {
+  "section": "Gerileme",
+  "name": "GET /capabilities → 200",
+  "ok": true,
+  "detail": "200"
+ },
+ {
+  "section": "Gerileme",
+  "name": "GET /settings → 200",
+  "ok": true,
+  "detail": "200"
+ },
+ {
+  "section": "Gerileme",
+  "name": "GET /tasks → 200",
+  "ok": true,
+  "detail": "200"
+ },
+ {
+  "section": "Gerileme",
+  "name": "GET /agents → 200",
+  "ok": true,
+  "detail": "200"
+ },
+ {
+  "section": "Gerileme",
+  "name": "GET /auth/me → 200",
+  "ok": true,
+  "detail": "200"
+ },
+ {
+  "section": "Gerileme",
+  "name": "Orkestrasyon yanıt veriyor",
+  "ok": true,
+  "detail": "200 {\"handled\":true,\"reply\":\"Bugünkü siparişleri kontrol edemedim. Müşteri İlişkileri Ajanı bu işlemde b"
+ },
+ {
+  "section": "Temizlik",
+  "name": "Bu çalıştırmanın Windows görevleri kalmadı",
+  "ok": true,
+  "detail": "20"
+ },
+ {
+  "section": "Temizlik",
+  "name": "Gerçek hesaplar yerinde (ramazan, ramadan)",
+  "ok": true,
+  "detail": "['ramadan', 'ramazan']"
+ },
+ {
+  "section": "Temizlik",
+  "name": "Test hesabı kalmadı",
+  "ok": true,
+  "detail": "['ramadan', 'ramazan']"
+ },
+ {
+  "section": "Temizlik",
+  "name": "Test ajanı kalmadı",
+  "ok": true,
+  "detail": ""
+ }
+]

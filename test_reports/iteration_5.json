@@ -1,0 +1,48 @@
+{
+  "passed": 5,
+  "failed": 0,
+  "bugs": [],
+  "action_items": [
+    "6 acceptance criteria in this retest briefing; all covered. 'Phase-2 security regression' and 'Holographic core flow not regressed' are broad regression criteria each backed by multiple existing artifacts (full backend suite; 3 reruns of existing browser checks) rather than one new artifact apiece, counted once each below with the full evidence list.",
+    "One new browser check (hud-phase-badge-visible) initially failed with a false-positive foreign-Origin block ('Bu kaynaktan gelen isteklere izin verilmiyor') because it was run without an explicit url and fell back to a host outside ALLOWED_ORIGINS; re-run with url set to the public preview URL passed cleanly. Not an app bug — recorded here only as a note on tooling setup, not in bugs[].",
+    "Stale checks from earlier app iterations (dashboard-renders-command-center, roadmap-and-security-show-controls, capability-detail-shows-classifications, capability-search-and-score-filters, architecture-and-mocked-integrations-visible, sidebar-opens-report-areas) remain historical artifacts targeting a prior report-centric UI surface that no longer exists; left untouched per briefing's spec_deviations note."
+  ],
+  "retest_needed": false,
+  "checks": [
+    {
+      "criterion": "Phase-2 security regression: login/logout, RBAC, CSRF, foreign-Origin block, brute-force lock, agent enrollment",
+      "name": "full backend suite (20 tests, incl. test_security_phase2.py)",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "cd backend && pytest -q -> 20 passed in 8.38s. Includes phase-2 security suite (anon /api/tasks->401, unsafe method w/o X-CSRF-Token->403, foreign Origin->403, operator on admin routes->403, brute-force lock, agent enrollment) plus all phase-3 files (password change, user mgmt, report sections/matrix/overview/safety, audit identity, security feed, new active-session-counter test)."
+    },
+    {
+      "criterion": "Active-session counter only counts usable sessions",
+      "name": "tests/test_tscheck_active_session_counter.py::test_stale_session_not_counted_as_active",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "Created throwaway operator 'tscheck-activesess-*', logged in (fresh session, counted in GET /security/events counts_24h.active_sessions baseline). Directly set that session's last_seen_at to now-35min (SESSION_IDLE_MINUTES=30) while keeping expires_at 1 day in the future via db.sessions.update_one. Re-fetched GET /security/events -> active_sessions dropped by exactly 1 (baseline-1), confirming idle-but-unexpired sessions are excluded. Confirmed session's expires_at was still > now at that point, isolating the drop to the last_seen_at/idle rule and not plain expiry. Cleaned up by disabling the throwaway user (no DELETE /users endpoint exists)."
+    },
+    {
+      "criterion": "Logout stops polling cleanly",
+      "name": "logout-stops-polling-cleanly",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "At the public preview URL: signed in as ramazan, opened 'güvenlik olayları' panel (holo-panel-security), waited 9s (>2 poll cycles) with panel open, then attached a response listener and clicked logout-button. login-username-input reappeared; waited another 10s. No 401 observed from any /api/ route other than /api/auth/me, and at most one /api/auth/me 401 (the signed-out probe) occurred — assertion for 'unexpected 401 count == 0' and 'auth/me 401 count <= 1' both held, meaning the data-route polling (security/events) stopped firing after logout."
+    },
+    {
+      "criterion": "HUD phase badge",
+      "name": "hud-phase-badge-visible",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "At the public preview URL: hud-phase showed exact text 'AŞAMA 2 · GÜVENLİK' while signed out (login panel visible); after signing in as ramazan (hud-user shows 'YÖNETİCİ'), hud-phase still showed the identical text, confirming the badge is state-independent."
+    },
+    {
+      "criterion": "Holographic core flow not regressed",
+      "name": "rerun: holographic-login-and-task-flow + security-panel-live-alerts + password-change-from-account-panel",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "holo-canvas renders; signed-out login panel visible; sign-in as ramazan shows hud-user 'Ramazan · YÖNETİCİ'; 'görev ekle: tscheck-holo-task-<ts>' opens the tasks panel with the new task visible; 'sistem durumu' opens hp-system-grid. 'güvenlik olayları' opens holo-panel-security with hp-security-counts; a live failed login surfaces hud-security-alert 'GÜVENLİK OLAYI' within one poll cycle, clicking it reopens the panel and clears the badge. 'şifre değiştir' (on throwaway tscheck-pwui-* admin, not ramazan) opens holo-panel-account; wrong current password and successful change both show correct toasts. All three reruns passed clean on the public preview URL."
+    }
+  ]
+}

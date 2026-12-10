@@ -1,0 +1,11 @@
+{
+  "name": "ramadan-jarvis-desktop",
+  "private": true,
+  "version": "0.3.0",
+  "scripts": {
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

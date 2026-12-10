@@ -1,0 +1,8 @@
+crons:
+  - name: automation-tick
+    description: "Checks recurring automations every 15 minutes and adds due tasks to the task list"
+    cron: "*/15 * * * *"
+    endpoint: "{{BASE_URL}}/api/cron/automations"
+    method: POST
+    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    enabled: true

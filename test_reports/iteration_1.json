@@ -1,0 +1,94 @@
+{
+  "passed": 8,
+  "failed": 2,
+  "bugs": [
+    {
+      "severity": "high",
+      "criterion": "Sidebar navigation opens all requested report areas",
+      "evidence": "Browser check failed twice at 1280x720: nav-security-button is visible but click is intercepted by the fixed sidebar-footer overlay containing RAMAZAN. Screenshot: /root/.emergent/automation_output/20261101_131912_474/sidebar-opens-report-areas-failure.png. Other navigation clicks passed before Security.",
+      "reproduction": "Open dashboard at 1280x720, click Yol Haritası, then click Güvenlik Matrisi; Playwright reports sidebar-footer intercepts pointer events."
+    },
+    {
+      "severity": "high",
+      "criterion": "Roadmap and security matrix are understandable",
+      "evidence": "Browser check failed twice at 1280x720 when clicking nav-security-button; sidebar-footer intercepts the pointer event, so SecurityPage cannot be reached through the visible navigation. Screenshot: /root/.emergent/automation_output/20261101_131945_580/roadmap-and-security-show-controls-failure.png. Backend report contract passed with 3 roadmap phases, 4 risks, and fail-closed mitigation.",
+      "reproduction": "Open dashboard at 1280x720, click Yol Haritası, then click Güvenlik Matrisi."
+    }
+  ],
+  "action_items": [
+    "Fix sidebar layout/overflow or footer layering so the Security Matrix navigation item remains clickable at 1280x720; then rerun both failed browser checks."
+  ],
+  "retest_needed": true,
+  "checks": [
+    {
+      "criterion": "Dashboard loads in Turkish with RAMADAN J.A.R.V.I.S. branding, overall feasibility score, status cards, and responsive HUD shell",
+      "name": "test_tscheck_report_overview.py::test_report_overview_contract",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "GET /api/report returned 200; title RAMADAN J.A.R.V.I.S., overall_score 88, 8 sections, and service records present."
+    },
+    {
+      "criterion": "Sidebar navigation opens all requested report areas",
+      "name": "test_tscheck_report_sections.py::test_report_section_detail_contract",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "GET /api/report/sections/ai-memory returned 200 with score 94 and all five technical classification fields; unknown slug returned 404."
+    },
+    {
+      "criterion": "Capability search and feasibility filters work",
+      "name": "test_tscheck_report_matrix.py::test_report_matrix_contains_filterable_capabilities",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "GET /api/report returned 200; Windows Control slug and both <80 and >=90 score groups are present."
+    },
+    {
+      "criterion": "Architecture and integration status are visible",
+      "name": "test_tscheck_report_safety.py::test_report_architecture_roadmap_security_contract",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "GET /api/report returned 200 with HUD/API/agent architecture nodes, 3 roadmap phases, 4 risks, fail-closed mitigation, and all services marked MOCKED."
+    },
+    {
+      "criterion": "Dashboard loads in Turkish with RAMADAN J.A.R.V.I.S. branding, overall feasibility score, status cards, and responsive HUD shell",
+      "name": "dashboard-renders-command-center",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Public preview rendered dashboard, Turkish command-center title, score 88, JARVIS core card, and system status card."
+    },
+    {
+      "criterion": "Sidebar navigation opens all requested report areas",
+      "name": "sidebar-opens-report-areas",
+      "lane": "browser",
+      "status": "failed",
+      "evidence": "AI Memory, Windows Control, and Roadmap opened; Security click was blocked twice by sidebar-footer overlay at 1280x720."
+    },
+    {
+      "criterion": "Capability search and feasibility filters work",
+      "name": "capability-search-and-score-filters",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Search Windows isolated Windows Control; low filter showed Windows/self-improvement; high filter showed AI Memory and excluded Windows."
+    },
+    {
+      "criterion": "Capability technical detail flow works",
+      "name": "capability-detail-shows-classifications",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Windows Control opened modal lanes 1-5, including SINIRLAR; close removed the modal."
+    },
+    {
+      "criterion": "Architecture and integration status are visible",
+      "name": "architecture-and-mocked-integrations-visible",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Architecture graph and API/agent nodes rendered; data, AI, local, and media service cards visibly contained DEMO."
+    },
+    {
+      "criterion": "Roadmap and security matrix are understandable",
+      "name": "roadmap-and-security-show-controls",
+      "lane": "browser",
+      "status": "failed",
+      "evidence": "Roadmap phases rendered, but Security navigation click was blocked twice by sidebar-footer overlay at 1280x720."
+    }
+  ]
+}

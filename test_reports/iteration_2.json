@@ -1,0 +1,79 @@
+{
+  "passed": 10,
+  "failed": 0,
+  "bugs": [],
+  "action_items": [],
+  "retest_needed": false,
+  "checks": [
+    {
+      "criterion": "Dashboard loads in Turkish with RAMADAN J.A.R.V.I.S. branding, overall feasibility score, status cards, and responsive HUD shell",
+      "name": "test_tscheck_report_overview.py::test_report_overview_contract",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "GET /api/report returned 200; title RAMADAN J.A.R.V.I.S., overall_score 88, 8 sections, and service records present."
+    },
+    {
+      "criterion": "Sidebar navigation opens all requested report areas",
+      "name": "test_tscheck_report_sections.py::test_report_section_detail_contract",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "GET /api/report/sections/ai-memory returned 200 with score 94 and technical classification fields; unknown slug returned 404."
+    },
+    {
+      "criterion": "Capability search and feasibility filters work",
+      "name": "test_tscheck_report_matrix.py::test_report_matrix_contains_filterable_capabilities",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "GET /api/report returned 200; Windows Control slug and both <80 and >=90 score groups are present."
+    },
+    {
+      "criterion": "Architecture and integration status are visible",
+      "name": "test_tscheck_report_safety.py::test_report_architecture_roadmap_security_contract",
+      "lane": "backend",
+      "status": "passed",
+      "evidence": "GET /api/report returned 200 with HUD/API/agent architecture nodes, 3 roadmap phases, 4 risks, fail-closed mitigation, and mocked services."
+    },
+    {
+      "criterion": "Dashboard loads in Turkish with RAMADAN J.A.R.V.I.S. branding, overall feasibility score, status cards, and responsive HUD shell",
+      "name": "dashboard-renders-command-center",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Public preview rendered the Turkish command center with score 88, JARVIS core card, and system status card at 1280x720."
+    },
+    {
+      "criterion": "Sidebar navigation opens all requested report areas",
+      "name": "sidebar-opens-report-areas",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "At 1280x720, AI Memory, Windows Control, Roadmap, and Security Matrix navigation all opened their report content."
+    },
+    {
+      "criterion": "Capability search and feasibility filters work",
+      "name": "capability-search-and-score-filters",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Search Windows isolated Windows Control; low-score and high-score filters changed the visible capability cards as expected."
+    },
+    {
+      "criterion": "Capability technical detail flow works",
+      "name": "capability-detail-shows-classifications",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Windows Control detail modal displayed lanes 1-5 including SINIRLAR; close returned to the report."
+    },
+    {
+      "criterion": "Architecture and integration status are visible",
+      "name": "architecture-and-mocked-integrations-visible",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Architecture graph and API/agent nodes rendered; data, AI, local, and media service cards visibly showed DEMO states."
+    },
+    {
+      "criterion": "Roadmap and security matrix are understandable",
+      "name": "roadmap-and-security-show-controls",
+      "lane": "browser",
+      "status": "passed",
+      "evidence": "Roadmap phases and milestones rendered, and the clickable transition to Security displayed risk cards and fail-closed controls at 1280x720."
+    }
+  ]
+}

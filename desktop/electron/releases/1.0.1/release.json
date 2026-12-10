@@ -1,0 +1,13 @@
+{
+  "version": "1.0.1",
+  "file_name": "JARVIS-Setup-1.0.1.exe",
+  "sha256": "6fac402fa78bc72e6d7c203be23abbee43f9939fab3f4f3cb6ed58b530f53641",
+  "size": 84111656,
+  "notes": "Hakkında penceresi: bu sürümün resmî SHA-256 değeri ve indirilen kurulum dosyasını tek tıkla doğrulama.",
+  "published_at": "",
+  "signed": false,
+  "electron": "33.2.1",
+  "built_at": "2026-12-10T17:21:58.988Z",
+  "download_url": "",
+  "release_page": ""
+}
