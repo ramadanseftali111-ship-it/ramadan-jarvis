@@ -14,10 +14,9 @@ New-Item -ItemType Directory -Force "$Build\core", "$Build\mongodb", "$Build\fro
 
 Write-Host "== 1/4 holografik arayüz (frontend) derleniyor" -ForegroundColor Cyan
 Push-Location (Join-Path $Root "frontend")
-rm -Force yarn.lock -ErrorAction SilentlyContinue
-yarn install --mode update-lockfile --network-timeout 60000; if ($LASTEXITCODE) { throw "yarn.lock güncellemesi başarısız" }
-yarn install --network-timeout 60000; if ($LASTEXITCODE) { throw "yarn install başarısız" }
-yarn build; if ($LASTEXITCODE) { throw "frontend derlemesi başarısız" }
+corepack prepare yarn@4.0.2 --activate
+corepack yarn install --immutable --network-timeout 60000; if ($LASTEXITCODE) { throw "yarn install başarısız" }
+corepack yarn build; if ($LASTEXITCODE) { throw "frontend derlemesi başarısız" }
 Pop-Location
 Copy-Item -Recurse "$Root\frontend\dist\*" "$Build\frontend\"
 
@@ -45,8 +44,9 @@ foreach ($dll in "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll") {
 
 Write-Host "== 4/4 Windows kurulum dosyası (Tauri) oluşturuluyor" -ForegroundColor Cyan
 Push-Location $Desk
-yarn install;     if ($LASTEXITCODE) { throw "Tauri CLI kurulamadı" }
-yarn tauri build; if ($LASTEXITCODE) { throw "Tauri derlemesi başarısız" }
+corepack prepare yarn@4.0.2 --activate
+corepack yarn install --immutable --network-timeout 60000; if ($LASTEXITCODE) { throw "Tauri CLI kurulamadı" }
+corepack yarn tauri build; if ($LASTEXITCODE) { throw "Tauri derlemesi başarısız" }
 Pop-Location
 
 Write-Host "Hazır: $Desk\src-tauri\target\release\bundle\nsis\" -ForegroundColor Green

@@ -15,9 +15,10 @@ jobs:
         with:
           node-version: 22
       - run: corepack enable
-      - run: corepack install
+      - run: corepack prepare yarn@4.0.2 --activate
+      - run: corepack yarn install --immutable --network-timeout 60000
         working-directory: frontend
-      - run: corepack install
+      - run: corepack yarn install --immutable --network-timeout 60000
         working-directory: desktop
       - uses: actions/setup-python@v5
         with:
