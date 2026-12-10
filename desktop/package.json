@@ -2,6 +2,11 @@
   "name": "ramadan-jarvis-desktop",
   "private": true,
   "version": "0.3.0",
+  "packageManager": "yarn@4.0.2",
+  "engines": {
+    "node": ">=22.0.0",
+    "yarn": ">=4.0.0"
+  },
   "scripts": {
     "tauri": "tauri"
   },

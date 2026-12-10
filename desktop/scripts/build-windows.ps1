@@ -14,6 +14,7 @@ New-Item -ItemType Directory -Force "$Build\core", "$Build\mongodb", "$Build\fro
 
 Write-Host "== 1/4 holografik arayüz (frontend) derleniyor" -ForegroundColor Cyan
 Push-Location (Join-Path $Root "frontend")
+corepack install; if ($LASTEXITCODE) { throw "Corepack install başarısız" }
 yarn install --frozen-lockfile; if ($LASTEXITCODE) { throw "yarn install başarısız" }
 yarn build;                    if ($LASTEXITCODE) { throw "frontend derlemesi başarısız" }
 Pop-Location
@@ -43,6 +44,7 @@ foreach ($dll in "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll") {
 
 Write-Host "== 4/4 Windows kurulum dosyası (Tauri) oluşturuluyor" -ForegroundColor Cyan
 Push-Location $Desk
+corepack install; if ($LASTEXITCODE) { throw "Corepack install başarısız" }
 yarn install;     if ($LASTEXITCODE) { throw "Tauri CLI kurulamadı" }
 yarn tauri build; if ($LASTEXITCODE) { throw "Tauri derlemesi başarısız" }
 Pop-Location
