@@ -162,8 +162,9 @@ def _hardware() -> HardwareInfo:
     freq = psutil.cpu_freq()
     gpus, gpu_note = _gpus()
     try:
-        load = [round(x, 2) for x in os.getloadavg()]
-    except OSError:
+        # os.getloadavg exists on Unix; psutil emulates it on Windows.
+        load = [round(x, 2) for x in (os.getloadavg() if hasattr(os, "getloadavg") else psutil.getloadavg())]
+    except (OSError, AttributeError):
         load = []
     if os.environ.get("KUBERNETES_SERVICE_HOST") or Path("/var/run/secrets/kubernetes.io").exists():
         runtime = "Bulut konteyneri (Kubernetes)"
