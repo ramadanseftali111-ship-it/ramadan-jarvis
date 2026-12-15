@@ -98,6 +98,7 @@ fn core_exited(app: &AppHandle) -> bool {
 
 /// Asks the core to stop; SQLite transactions are committed before the process exits.
 fn stop_core(app: &AppHandle) {
+    shell_log("stopping core (app exit)");
     let Some(state) = app.try_state::<Core>() else { return };
     let Ok(mut guard) = state.0.lock() else { return };
     let Some(mut child) = guard.take() else { return };
@@ -129,28 +130,66 @@ fn navigation_allowed(url: &Url, port: u16) -> bool {
     }
 }
 
+/// Appends one line to %LOCALAPPDATA%\com.ramadan.jarvis\logs\shell.log.
+/// Never panics: logging must not be able to break startup.
+fn shell_log(message: &str) {
+    let Some(base) = std::env::var_os("LOCALAPPDATA") else { return };
+    let dir = PathBuf::from(base).join("com.ramadan.jarvis").join("logs");
+    let _ = std::fs::create_dir_all(&dir);
+    if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(dir.join("shell.log")) {
+        let secs = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let _ = writeln!(file, "[{secs}] {message}");
+    }
+}
+
+/// Last-resort error dialog when the app cannot start at all.
+#[cfg(windows)]
+fn show_error_box(message: &str) {
+    use std::os::windows::ffi::OsStrExt;
+    #[link(name = "user32")]
+    extern "system" {
+        fn MessageBoxW(hwnd: *mut core::ffi::c_void, text: *const u16, caption: *const u16, u_type: u32) -> i32;
+    }
+    let text: Vec<u16> = std::ffi::OsStr::new(message).encode_wide().chain(std::iter::once(0)).collect();
+    let caption: Vec<u16> = std::ffi::OsStr::new("RAMADAN J.A.R.V.I.S.").encode_wide().chain(std::iter::once(0)).collect();
+    unsafe { MessageBoxW(std::ptr::null_mut(), text.as_ptr(), caption.as_ptr(), 0x10); }
+}
+
+#[cfg(not(windows))]
+fn show_error_box(message: &str) {
+    eprintln!("{message}");
+}
+
 fn main() {
-    tauri::Builder::default()
+    std::panic::set_hook(Box::new(|info| {
+        shell_log(&format!("PANIC: {info}"));
+    }));
+    shell_log("shell starting");
+
+    let built = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.unminimize();
                 let _ = window.set_focus();
             }
         }))
-        // Phase 1: updater devre disi. tauri.conf.json'da plugins.updater yapilandirmasi yokken
-        // eklenti baglatma hatasi veriyor ve setup() oncesinde panic'e yol aciyordu;
-        // Phase 2'de RSA anahtari + endpoint ile yeniden etkinlestirilecek.
-        // .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let port = free_port()?;
-            
+            shell_log(&format!("free port: {port}"));
+
             // Spawn core or store error
             let spawn_error = match spawn_core(app.handle(), port) {
                 Ok(child) => {
+                    shell_log(&format!("core spawned: pid {}", child.id()));
                     app.manage(Core(Mutex::new(Some(child))));
                     None
                 }
                 Err(e) => {
+                    shell_log(&format!("core spawn failed: {e}"));
                     eprintln!("Çekirdek başlatma hatası: {}", e);
                     app.manage(Core(Mutex::new(None)));
                     Some(e)
@@ -161,10 +200,6 @@ fn main() {
             if let Some(err) = spawn_error {
                 app.manage(BootError(Mutex::new(Some(err))));
             }
-
-            // Phase 1: Update checking disabled
-            // tauri_plugin_updater is loaded but inactive (no RSA key, no update endpoint)
-            // Update checking will be activated in Phase 2 with proper configuration
 
             let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("RAMADAN J.A.R.V.I.S.")
@@ -178,6 +213,7 @@ fn main() {
                 let deadline = Instant::now() + Duration::from_secs(30);
                 loop {
                     if core_ready(port) {
+                        shell_log(&format!("core ready on port {port}"));
                         if let Ok(url) = Url::parse(&format!("http://127.0.0.1:{port}/")) {
                             let _ = window.navigate(url);
                         }
@@ -191,6 +227,7 @@ fn main() {
                                 state.0.lock().ok().and_then(|mut guard| guard.take())
                             })
                             .unwrap_or_else(|| "Çekirdek başlatılamadı veya zaman aşımı".to_string());
+                        shell_log(&format!("core did not become ready: {error_msg}"));
                         
                         // Safely serialize error for JavaScript
                         let escaped = error_msg
@@ -207,11 +244,21 @@ fn main() {
             });
             Ok(())
         })
-        .build(tauri::generate_context!())
-        .expect("RAMADAN J.A.R.V.I.S. başlatılamadı")
-        .run(|app, event| {
-            if let RunEvent::Exit = event {
-                stop_core(app);
-            }
-        });
+        .build(tauri::generate_context!());
+
+    match built {
+        Ok(app) => {
+            app.run(|app, event| {
+                if let RunEvent::Exit = event {
+                    stop_core(app);
+                }
+            });
+            shell_log("shell exited");
+        }
+        Err(error) => {
+            shell_log(&format!("startup failed: {error}"));
+            show_error_box(&format!("RAMADAN J.A.R.V.I.S. başlatılamadı:\n\n{error}"));
+            std::process::exit(1);
+        }
+    }
 }
