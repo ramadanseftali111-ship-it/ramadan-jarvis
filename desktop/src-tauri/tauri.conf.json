@@ -15,9 +15,9 @@
   },
   "plugins": {
     "updater": {
-      "endpoints": ["https://github.com/ramadanseftali111-ship-it/ramadan-jarvis/releases/latest/download/latest.json"],
+      "endpoints": ["http://127.0.0.1:8899/latest.json"],
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEI0ODU1Njc5MzFFQjkzNDgKUldSSWsrc3hlVmFGdFB5bElYc2hiVE9wV05MZ2xJNENoNFRJcFFrQml6Rmo1cnEwMEtTUVRXZ2kK",
-      "windows": { "installMode": "passive" }
+      "windows": { "installMode": "passive" }, "dangerousInsecureTransportProtocol": true
     }
   },
   "bundle": {
