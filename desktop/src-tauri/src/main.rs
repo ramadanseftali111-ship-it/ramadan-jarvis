@@ -145,9 +145,9 @@ fn shell_log(message: &str) {
     }
 }
 
-/// Last-resort error dialog when the app cannot start at all.
+/// Blocking native message box (Windows). Returns the MessageBox result id.
 #[cfg(windows)]
-fn show_error_box(message: &str) {
+fn message_box(message: &str, u_type: u32) -> i32 {
     use std::os::windows::ffi::OsStrExt;
     #[link(name = "user32")]
     extern "system" {
@@ -155,12 +155,61 @@ fn show_error_box(message: &str) {
     }
     let text: Vec<u16> = std::ffi::OsStr::new(message).encode_wide().chain(std::iter::once(0)).collect();
     let caption: Vec<u16> = std::ffi::OsStr::new("RAMADAN J.A.R.V.I.S.").encode_wide().chain(std::iter::once(0)).collect();
-    unsafe { MessageBoxW(std::ptr::null_mut(), text.as_ptr(), caption.as_ptr(), 0x10); }
+    unsafe { MessageBoxW(std::ptr::null_mut(), text.as_ptr(), caption.as_ptr(), u_type) }
 }
 
 #[cfg(not(windows))]
-fn show_error_box(message: &str) {
+fn message_box(message: &str, _u_type: u32) -> i32 {
     eprintln!("{message}");
+    0
+}
+
+/// Last-resort error dialog when the app cannot start at all.
+fn show_error_box(message: &str) {
+    message_box(message, 0x10); // MB_ICONERROR
+}
+
+/// Yes/No prompt; true means the user chose Yes.
+fn ask_yes_no(message: &str) -> bool {
+    message_box(message, 0x0004 | 0x0020 | 0x40000) == 6 // MB_YESNO | MB_ICONQUESTION | MB_TOPMOST, IDYES
+}
+
+/// Checks for an update in the background and asks the user before installing.
+/// The app keeps running with the current version if the check or the install fails.
+fn check_updates(app: AppHandle) {
+    use tauri_plugin_updater::UpdaterExt;
+    tauri::async_runtime::spawn(async move {
+        let updater = match app.updater() {
+            Ok(updater) => updater,
+            Err(error) => {
+                shell_log(&format!("updater unavailable: {error}"));
+                return;
+            }
+        };
+        match updater.check().await {
+            Ok(Some(update)) => {
+                shell_log(&format!("update available: {}", update.version));
+                let message = format!(
+                    "Yeni sürüm {} hazır.\n\nŞimdi güncellemek ister misiniz?\n\nEvet = Güncelle    Hayır = Daha Sonra",
+                    update.version
+                );
+                if !ask_yes_no(&message) {
+                    shell_log("update postponed by user");
+                    return;
+                }
+                shell_log("update accepted; downloading and installing");
+                match update.download_and_install(|_, _| {}, || {}).await {
+                    Ok(()) => shell_log("update installer launched"),
+                    Err(error) => {
+                        shell_log(&format!("update failed: {error}"));
+                        show_error_box(&format!("Güncelleme başarısız oldu. Mevcut sürüm çalışmaya devam ediyor.\n\n{error}"));
+                    }
+                }
+            }
+            Ok(None) => shell_log("no update available"),
+            Err(error) => shell_log(&format!("update check failed: {error}")),
+        }
+    });
 }
 
 fn main() {
@@ -242,6 +291,8 @@ fn main() {
                     std::thread::sleep(Duration::from_millis(300));
                 }
             });
+
+            check_updates(app.handle().clone());
             Ok(())
         })
         .build(tauri::generate_context!());
