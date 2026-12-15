@@ -137,7 +137,10 @@ fn main() {
                 let _ = window.set_focus();
             }
         }))
-        .plugin(tauri_plugin_updater::Builder::new().build())
+        // Phase 1: updater devre disi. tauri.conf.json'da plugins.updater yapilandirmasi yokken
+        // eklenti baglatma hatasi veriyor ve setup() oncesinde panic'e yol aciyordu;
+        // Phase 2'de RSA anahtari + endpoint ile yeniden etkinlestirilecek.
+        // .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let port = free_port()?;
             
