@@ -70,6 +70,10 @@ jobs:
 
       - name: Masaüstü uygulamasını paketle (Tauri)
         working-directory: desktop
+        env:
+          # Updater signing key comes only from GitHub Actions Secrets (never in the repo).
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           corepack yarn install --immutable
           corepack yarn tauri build --bundles ${{ matrix.bundles }}
