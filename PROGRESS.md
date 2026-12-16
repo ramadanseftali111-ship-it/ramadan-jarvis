@@ -7,7 +7,7 @@ Son güncelleme: 2026-12-16
 |---|---|
 | 1 - Windows sağlamlaştırma | ✅ Tamam (v0.3.1 yayında) |
 | 2 - Dağıtım (Win/macOS/Linux) | ⏳ Bekliyor - Windows ✅; macOS/Linux harici erişim gerektirir |
-| 3 - Sunucu ve merkezi altyapı | 🔄 Devam - 6 görevden 2'si tamam |
+| 3 - Sunucu ve merkezi altyapı | 🔄 Devam - 6 görevden 3'ü tamam |
 | 4 - Kullanıcılar / hesap sistemi | 🔄 Kısmen (çok kullanıcılı SQLite auth main'de) |
 | 5 - Bağımsız JARVIS + depolama | 🔄 Kısmen |
 | 6 - Cihaz bağlantısı (Win/iPhone/Android) | ⏳ Bekliyor - cihaz erişimi gerekir |
@@ -40,3 +40,14 @@ Son güncelleme: 2026-12-16
   - `POST /auth/register`: `JARVIS_ALLOW_REGISTRATION` açıkken self-registration; **her zaman operator**, asla admin
 - Test: `backend/tests/test_user_management.py` (7 yeni) → hepsi geçti; auth/güvenlik paketlerinde 66 test geçti (4 failed + 7 error canlı sunucu/ADMIN_USERNAME bekleyen mevcut testler - CI'da çalıştırılmıyorlar)
 - Sınır: kullanıcı silme uç noktası bilinçli olarak eklenmedi (veri saklama kuralı) - devre dışı bırakma yeterli
+
+### Görev 3 - Sunucu yedekleme, kurtarma ve izleme sistemi ✅
+- Tarih: 2026-12-16 · Dal: `stage3/server-config`
+- Yapılanlar:
+  - `lib/backup.py`: SQLite online backup API ile bütünlük kontrollü yedek, saklama politikası (varsayılan 7), listeleme, güvenli geri yükleme (path traversal reddi + geri yükleme öncesi güvenlik kopyası)
+  - `server.py`: yaşam döngüsüne periyodik yedekleme görevi (en son yedek `JARVIS_BACKUP_HOURS`'tan eskI ise, saatte bir kontrol; kapanışta temiz iptal)
+  - `routers/system.py`: admin için `GET /system/backups` ve `POST /system/backups` (salt oluşturma; geri yükleme çevrimiçi yapılamaz)
+  - `scripts/restore_backup.py`: çevrimdışı kurtarma aracı
+  - `.env.example`: `JARVIS_BACKUP_HOURS`, `JARVIS_BACKUP_KEEP` belgelendi
+- Test: `backend/tests/test_backup.py` (5 test: tutarlılık, saklama, geri yükleme, traversal reddi, zamanlama mantığı) → **5/5 geçti**; tümü geçici veritabanlarında, canlı DB'ye dokunulmadı
+- Bilinen sınırlar: yedekler aynı diske yazılır (disk arızasına karşı harici kopya dağıtım ortamında alınmalı); geri yükleme yalnızca sunucu kapalıyken yapılmalıdır

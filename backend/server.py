@@ -62,16 +62,20 @@ async def _bootstrap() -> None:
 # Startup runs before the yield, shutdown after it. Add your own setup/teardown here.
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    from lib.backup import backup_loop
+
     app.state.index_task = asyncio.create_task(_bootstrap())  # background: a big index build must not block boot
     app.state.hub_worker = asyncio.create_task(hub_worker_loop())  # expert-agent task queue + scheduler
     app.state.auth_cleanup = asyncio.create_task(cleanup_auth_loop())
+    app.state.backup_task = asyncio.create_task(backup_loop(get_auth_repository().runtime))
     yield
-    if app.state.auth_cleanup is not None:
-        app.state.auth_cleanup.cancel()
-        try:
-            await app.state.auth_cleanup
-        except asyncio.CancelledError:
-            pass
+    for task in (app.state.auth_cleanup, app.state.backup_task):
+        if task is not None:
+            task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
     app.state.hub_worker.cancel()
 
 
