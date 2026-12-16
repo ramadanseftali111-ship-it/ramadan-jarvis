@@ -43,6 +43,8 @@ load_dotenv(ROOT_DIR / '.env')
 # SQLite data access for the desktop application
 from lib.audit import record
 from lib.auth_store import cleanup_auth_loop, get_auth_repository
+from lib.config import production_warnings
+from lib.http_security import SecurityHeadersMiddleware
 from lib.security import allowed_origins, client_ip, ensure_admin, origin_allowed, require_admin, require_user
 
 
@@ -50,6 +52,8 @@ async def _bootstrap() -> None:
     from lib.hub import netguard
     if netguard.test_allow_env_set():  # ignored outside pytest anyway (fail-closed); flag the misconfiguration loudly
         logging.getLogger(__name__).error("HUB_NETGUARD_TEST_ALLOW is set in the server environment; it is IGNORED outside tests. Remove it.")
+    for _issue in production_warnings():
+        logging.getLogger(__name__).warning("Sunucu yapılandırma uyarısı: %s", _issue)
     # MongoDB startup seeding and index creation are removed.
     await ensure_instance()
     await ensure_admin()
@@ -113,6 +117,8 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
     allow_headers=["Content-Type", "X-CSRF-Token", "X-Enrollment-Key", "X-Agent-Token"],
 )
+# Outermost middleware: every response (including CORS/error responses) carries the baseline headers.
+app.add_middleware(SecurityHeadersMiddleware)
 
 
 @app.middleware("http")
