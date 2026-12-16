@@ -7,7 +7,7 @@ Son güncelleme: 2026-12-16
 |---|---|
 | 1 - Windows sağlamlaştırma | ✅ Tamam (v0.3.1 yayında) |
 | 2 - Dağıtım (Win/macOS/Linux) | ⏳ Bekliyor - Windows ✅; macOS/Linux harici erişim gerektirir |
-| 3 - Sunucu ve merkezi altyapı | 🔄 Devam - 6 görevden 3'ü tamam |
+| 3 - Sunucu ve merkezi altyapı | 🔄 Devam - 6 görevden 4'ü tamam |
 | 4 - Kullanıcılar / hesap sistemi | 🔄 Kısmen (çok kullanıcılı SQLite auth main'de) |
 | 5 - Bağımsız JARVIS + depolama | 🔄 Kısmen |
 | 6 - Cihaz bağlantısı (Win/iPhone/Android) | ⏳ Bekliyor - cihaz erişimi gerekir |
@@ -51,3 +51,12 @@ Son güncelleme: 2026-12-16
   - `.env.example`: `JARVIS_BACKUP_HOURS`, `JARVIS_BACKUP_KEEP` belgelendi
 - Test: `backend/tests/test_backup.py` (5 test: tutarlılık, saklama, geri yükleme, traversal reddi, zamanlama mantığı) → **5/5 geçti**; tümü geçici veritabanlarında, canlı DB'ye dokunulmadı
 - Bilinen sınırlar: yedekler aynı diske yazılır (disk arızasına karşı harici kopya dağıtım ortamında alınmalı); geri yükleme yalnızca sunucu kapalıyken yapılmalıdır
+
+### Görev 4 - Merkezi servislerin sağlık ve bağlantı takibi ✅
+- Tarih: 2026-12-16 · Dal: `stage3/server-config`
+- Yapılanlar:
+  - `GET /api/health` (public, hafif): durum (`ok`/`degraded`), veritabanı bağlantısı (`ok`/`error`), sürüm, API sürümü, sunucu zamanı - yük dengeleyici/monitoring ve masaüstü kabuğu için hazırlık probu
+  - `models/meta.py`: `HealthStatus` modeli
+  - Veritabanı hatasında 200 + `degraded`/`error` döner (istisna fırlatmaz) - izleme sistemleri bunu okuyabilir
+- Test: `backend/tests/test_health.py` (2 test: kimliksiz `ok`, DB hatasında `degraded`) → geçti; görev 1-4 paketleri birlikte **21 test geçti**
+- Bilinen sınırlar: dış servis (sağlayıcı/API) bağlantı durumu yetkili `/api/status` yanıtındaki `external_services` alanında kalır; `/health` kasıtlı olarak yalnızca süreç+DB hazırlığını bildirir

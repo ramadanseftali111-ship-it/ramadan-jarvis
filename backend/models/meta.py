@@ -14,3 +14,14 @@ class AppMeta(BaseModel):
     instance_id: str
     platform: str
     server_time: datetime
+
+
+class HealthStatus(BaseModel):
+    """Cheap readiness probe (no auth, no heavy work)."""
+
+    status: Literal["ok", "degraded"]
+    app: str
+    version: str
+    api_version: int
+    database: Literal["ok", "error"]
+    server_time: datetime
