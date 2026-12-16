@@ -187,6 +187,7 @@ def apply_schema(runtime: SQLiteRuntime, schema_path: str | Path | None = None) 
 # existing databases keep their rows; the check makes it idempotent.
 COLUMN_MIGRATIONS = (
     ("tasks", "user_id", "TEXT"),
+    ("agents", "expires_at", "TEXT"),
 )
 
 COLUMN_MIGRATION_INDEXES = (

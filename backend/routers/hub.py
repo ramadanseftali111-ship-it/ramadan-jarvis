@@ -606,13 +606,25 @@ async def _machine(agent_id: str, token: str) -> dict:
     doc = AgentsSQLiteRepository(get_auth_repository().runtime).get_agent(agent_id)
     if not doc or doc.get("revoked") or not token or not doc.get("token_hash") or not hmac.compare_digest(hashlib.sha256(token.encode()).hexdigest(), doc["token_hash"]):
         raise HTTPException(status_code=401, detail="Ajan kimlik doğrulaması başarısız")
+    from lib.agent_tokens import is_expired
+
+    if is_expired(doc.get("expires_at")):
+        raise HTTPException(status_code=401, detail="Ajan kimlik doğrulaması başarısız")
     return doc
 
 
 @desktop_router.post("/{agent_id}/claim")
-async def desktop_claim(agent_id: str, request: Request, x_agent_token: str = Header(default="")) -> dict:
+async def desktop_claim(agent_id: str, request: Request, response: Response, x_agent_token: str = Header(default="")) -> dict:
     m = await _machine(agent_id, x_agent_token)
     enforce_agent_limit(request, agent_id)
+    from lib.agent_tokens import mint, needs_renewal, new_token_expiry
+
+    if needs_renewal(m.get("expires_at")):
+        # Seamless renewal: the old token stays valid until its expiry, the client
+        # stores the new one from this header. Atomic compare-and-swap on the hash.
+        new_token, new_hash = mint()
+        if AgentsSQLiteRepository(get_auth_repository().runtime).renew_token(agent_id, m["token_hash"], new_hash, new_token_expiry()):
+            response.headers["X-Agent-Token-Renewed"] = new_token
     now = utcnow()
     AgentsSQLiteRepository(get_auth_repository().runtime).heartbeat(agent_id, now.isoformat(timespec="seconds"), None)
     with_agents = HubSQLiteRepository(get_auth_repository().runtime)
