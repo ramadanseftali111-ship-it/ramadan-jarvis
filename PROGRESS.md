@@ -7,7 +7,7 @@ Son güncelleme: 2026-12-16
 |---|---|
 | 1 - Windows sağlamlaştırma | ✅ Tamam (v0.3.1 yayında) |
 | 2 - Dağıtım (Win/macOS/Linux) | ⏳ Bekliyor - Windows ✅; macOS/Linux harici erişim gerektirir |
-| 3 - Sunucu ve merkezi altyapı | 🔄 Devam - 6 görevden 1'i tamam |
+| 3 - Sunucu ve merkezi altyapı | 🔄 Devam - 6 görevden 2'si tamam |
 | 4 - Kullanıcılar / hesap sistemi | 🔄 Kısmen (çok kullanıcılı SQLite auth main'de) |
 | 5 - Bağımsız JARVIS + depolama | 🔄 Kısmen |
 | 6 - Cihaz bağlantısı (Win/iPhone/Android) | ⏳ Bekliyor - cihaz erişimi gerekir |
@@ -29,3 +29,14 @@ Son güncelleme: 2026-12-16
   - `backend/lib/config.py`: `production_warnings()` (insecure cookie, boş CORS, proxy kapatma)
 - Test: `backend/tests/test_server_config.py` (7 yeni) + güvenlik entegrasyonu (22) = **29 test geçti**
 - Bilinen sınırlar: HSTS yalnızca HTTPS arkasında etkilidir; 500 istisna yanıtları Starlette'in en dış katmanından döndüğü için başlık taşımayabilir (404/403 gibi kontrollü yanıtlar taşır)
+
+### Görev 2 - Merkezi kullanıcı kayıt ve hesap yönetiminin tamamlanması ✅
+- Tarih: 2026-12-16 · Dal: `stage3/server-config`
+- Yapılanlar:
+  - `auth_sqlite.set_role()`: rol değişimi + son etkin admin koruması (transaction içinde)
+  - `PATCH /users/{id}` genişletildi: `role` / `disabled` / `display_name` (kendi rolünü düşürme ve kendini kapatma engelli)
+  - `POST /users/{id}/password-reset`: geçici şifre + zorunlu değişim + tüm oturumların iptali
+  - `PATCH /auth/me`: kullanıcı kendi görünen adını değiştirir (rol/devre dışı yalnızca admin)
+  - `POST /auth/register`: `JARVIS_ALLOW_REGISTRATION` açıkken self-registration; **her zaman operator**, asla admin
+- Test: `backend/tests/test_user_management.py` (7 yeni) → hepsi geçti; auth/güvenlik paketlerinde 66 test geçti (4 failed + 7 error canlı sunucu/ADMIN_USERNAME bekleyen mevcut testler - CI'da çalıştırılmıyorlar)
+- Sınır: kullanıcı silme uç noktası bilinçli olarak eklenmedi (veri saklama kuralı) - devre dışı bırakma yeterli

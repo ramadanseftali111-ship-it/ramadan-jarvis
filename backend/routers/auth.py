@@ -1,5 +1,6 @@
 """Login / logout / session info / password change, plus admin user management."""
 
+import os
 import sqlite3
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -11,8 +12,10 @@ from lib.security import (
     CSRF_COOKIE, MIN_PASSWORD_LENGTH, SESSION_COOKIE, clear_failures, client_ip, create_session, hash_password, idle_minutes,
     login_locked, max_hours, note_failure, public_user, require_admin, require_session, require_user, verify_password,
 )
+from models.core import utcnow
 from models.auth import (
-    LoginRequest, PasswordChange, SessionInfo, SetupRequest, SetupStatus, UserCreate, UserDisabledUpdate, UserPublic,
+    AdminPasswordReset, LoginRequest, PasswordChange, ProfileUpdate, RegisterRequest, SessionInfo, SetupRequest,
+    SetupStatus, UserAdminUpdate, UserCreate, UserPublic,
 )
 
 router = APIRouter(tags=["auth"])
@@ -117,6 +120,32 @@ async def change_password(body: PasswordChange, ctx: tuple[dict, dict] = Depends
     return Response(status_code=204)
 
 
+@router.patch("/auth/me", response_model=UserPublic)
+async def update_profile(body: ProfileUpdate, ctx: tuple[dict, dict] = Depends(require_session)) -> UserPublic:
+    """Self-service: a signed-in user changes their own display name; role/disabled stay admin-only."""
+    _, user = ctx
+    get_auth_repository().update_display_name(user["id"], body.display_name, utcnow())
+    await record(actor=user["username"], event="auth.profile_updated", entity_type="user", entity_id=user["id"],
+                 summary="Görünen ad güncellendi")
+    return UserPublic(**public_user(get_auth_repository().find_user_by_id(user["id"])))
+
+
+@router.post("/auth/register", response_model=UserPublic, status_code=201)
+async def register(body: RegisterRequest) -> UserPublic:
+    """Self-registration for central deployments; closed unless JARVIS_ALLOW_REGISTRATION is enabled.
+    Always creates an operator account - roles are only granted by an admin."""
+    if os.environ.get("JARVIS_ALLOW_REGISTRATION", "").strip().lower() not in {"1", "true", "yes"}:
+        raise HTTPException(status_code=403, detail="Kayıt kapalı; hesap bir yönetici tarafından açılmalı")
+    try:
+        user = get_auth_repository().create_user(username=body.username, display_name=body.display_name,
+                                                 role="operator", password_hash=hash_password(body.password))
+    except sqlite3.IntegrityError:
+        raise HTTPException(status_code=409, detail="Bu kullanıcı adı zaten var")
+    await record(actor=body.username, event="user.registered", entity_type="user", entity_id=user["id"],
+                 summary=f"Yeni hesap kaydoldu: {body.username}", details={"role": "operator"})
+    return UserPublic(**public_user(user))
+
+
 @router.get("/users", response_model=list[UserPublic])
 async def list_users(_: dict = Depends(require_admin)) -> list[UserPublic]:
     docs = get_auth_repository().list_users()[:200]
@@ -138,15 +167,48 @@ async def create_user(body: UserCreate, admin: dict = Depends(require_admin)) ->
 
 
 @router.patch("/users/{user_id}", response_model=UserPublic)
-async def set_user_disabled(user_id: str, body: UserDisabledUpdate, admin: dict = Depends(require_admin)) -> UserPublic:
-    if user_id == admin["id"] and body.disabled:
-        raise HTTPException(status_code=400, detail="Kendi hesabınızı devre dışı bırakamazsınız")
-    if not get_auth_repository().set_disabled(user_id, body.disabled):
+async def admin_update_user(user_id: str, body: UserAdminUpdate, admin: dict = Depends(require_admin)) -> UserPublic:
+    """Admin edit of another account: role / disabled / display_name (any subset)."""
+    repo = get_auth_repository()
+    doc = repo.find_user_by_id(user_id)
+    if not doc:
         raise HTTPException(status_code=404, detail="Kullanıcı bulunamadı")
-    doc = get_auth_repository().find_user_by_id(user_id)
-    await record(actor=admin["username"], event="user.disabled" if body.disabled else "user.enabled", entity_type="user",
-                 entity_id=user_id, summary=f"Kullanıcı {'devre dışı bırakıldı' if body.disabled else 'etkinleştirildi'}: {doc['username']}")
-    return UserPublic(**doc)
+    if body.disabled is not None:
+        if user_id == admin["id"] and body.disabled:
+            raise HTTPException(status_code=400, detail="Kendi hesabınızı devre dışı bırakamazsınız")
+        repo.set_disabled(user_id, body.disabled)
+        await record(actor=admin["username"], event="user.disabled" if body.disabled else "user.enabled",
+                     entity_type="user", entity_id=user_id,
+                     summary=f"Kullanıcı {'devre dışı bırakıldı' if body.disabled else 'etkinleştirildi'}: {doc['username']}")
+    if body.role is not None and body.role != doc["role"]:
+        if user_id == admin["id"] and body.role != "admin":
+            raise HTTPException(status_code=400, detail="Kendi yönetici rolünüzü düşüremezsiniz")
+        try:
+            repo.set_role(user_id, body.role)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Son yönetici hesabı düşürülemez")
+        await record(actor=admin["username"], event="user.role_changed", entity_type="user", entity_id=user_id,
+                     summary=f"Rol değişti: {doc['username']} {doc['role']} → {body.role}",
+                     details={"from": doc["role"], "to": body.role})
+    if body.display_name is not None:
+        repo.update_display_name(user_id, body.display_name, utcnow())
+        await record(actor=admin["username"], event="user.profile_updated", entity_type="user", entity_id=user_id,
+                     summary=f"Görünen ad güncellendi: {doc['username']}")
+    return UserPublic(**public_user(repo.find_user_by_id(user_id)))
+
+
+@router.post("/users/{user_id}/password-reset", status_code=204)
+async def admin_reset_password(user_id: str, body: AdminPasswordReset, admin: dict = Depends(require_admin)) -> Response:
+    """Admin sets a temporary password: the user must change it and every session is revoked."""
+    repo = get_auth_repository()
+    doc = repo.find_user_by_id(user_id)
+    if not doc:
+        raise HTTPException(status_code=404, detail="Kullanıcı bulunamadı")
+    repo.update_password_and_revoke_sessions(user_id, hash_password(body.password))
+    repo.set_must_change_password(user_id, True)
+    await record(actor=admin["username"], event="user.password_reset", entity_type="user", entity_id=user_id,
+                 summary=f"Yönetici şifreyi sıfırladı: {doc['username']} (tüm oturumlar kapatıldı)")
+    return Response(status_code=204)
 
 
 _ = require_user  # re-exported for routers that only need a signed-in user

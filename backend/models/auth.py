@@ -40,6 +40,27 @@ class UserDisabledUpdate(BaseModel):
     disabled: bool
 
 
+class UserAdminUpdate(BaseModel):
+    """Admin edit: any subset of role / disabled / display_name."""
+    role: Role | None = None
+    disabled: bool | None = None
+    display_name: str | None = Field(default=None, max_length=80)
+
+
+class AdminPasswordReset(BaseModel):
+    password: str = Field(min_length=12, max_length=256)
+
+
+class ProfileUpdate(BaseModel):
+    display_name: str = Field(max_length=80)
+
+
+class RegisterRequest(BaseModel):
+    username: str = Field(pattern=r"^[a-z0-9_.-]{3,32}$")
+    display_name: str = Field(default="", max_length=80)
+    password: str = Field(min_length=12, max_length=256)
+
+
 class SetupStatus(BaseModel):
     needs_setup: bool
     mode: Literal["cloud", "desktop"]
