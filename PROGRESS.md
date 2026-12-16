@@ -117,3 +117,17 @@ Son güncelleme: 2026-12-16
 - API kontrolü (2026-12-16): GitHub Pages **yapılandırılmamış**
 - Etkinleştirmek canlı yayına alma demektir; yetki verilmediği için yapılmadı
 - Gerekli: Pages'in açılması (depo yöneticisi) ve belki alan adı - onay gerektirir
+
+### Çapraz platform workflow - teknik plan (2026-12-16 incelemesi, HENÜZ UYGULANMADI)
+İncelenen dosyalar ve bulgular:
+- `desktop/src-tauri/tauri.conf.json`: `bundle.targets = ["nsis"]` → **yalnız Windows**. macOS için `app,dmg`, Linux için `deb,appimage` gerekir. Config'i platforma göre bölmek yerine CI'da `tauri build --bundles <hedef>` ile ezmek daha az riskli. `bundle.windows.*` diğer OS'lerde yok sayılır; `resources` (core/, frontend/) ve `frontendDist` platformdan bağımsız.
+- `desktop/core/jarvis-core.spec`: onedir COLLECT, `name="jarvis-core"` (uzantısız) → unix'te çıktı `jarvis-core/jarvis-core`, Windows'ta `.exe`. Spec platformdan bağımsız çalışır; macOS'ta PyInstaller ikiliyi ad-hoc imzalar, gerçek Apple imzası ayrı iştir.
+- `desktop/scripts/build-windows.ps1`: PowerShell ve Windows'a özgü - L133-139 `.exe` yolunu sabit kontrol ediyor → **unix'te yeniden kullanılamaz**. Workflow kendi bash adımlarını içermeli (veya script Python'a çevrilmeli - kapsam dışı).
+- `frontend/package.json`: `build = tsc -b && vite build` (platformdan bağımsız).
+- `desktop/package.json`: `yarn tauri` (CLI), Yarn 4.0.2.
+
+Planlanan yeni dosya: `.github/workflows/desktop-unix.yml`
+- Matris: `macos-latest` (bundles: `app,dmg`) · `ubuntu-22.04` (bundles: `deb,appimage`)
+- Ortak adımlar: checkout → Node 22 + Corepack/Yarn 4.0.2 → Python 3.11 → Rust stable → frontend `yarn install --immutable && yarn build` → build venv + `pip install -r desktop/core/requirements-desktop.txt pyinstaller` → `PyInstaller --distpath desktop/build/pyi-dist --workpath desktop/build/pyi-work desktop/core/jarvis-core.spec` → `desktop/build/core` ve `desktop/build/frontend` kopyalama (`.exe` olmadan) → `yarn tauri build --bundles <hedef>` → artifact upload
+- Linux'a özgü: `apt-get install libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libgtk-3-dev libayatana-appindicator3-dev`
+- Açık kalacaklar: Apple imzalama/notarizasyon (sertifika yok), gerçek Mac/Linux cihaz testi, macOS runner'ın gerçekten yeşil olması (CI'da kanıtlanacak)
