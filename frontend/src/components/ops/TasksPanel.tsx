@@ -6,6 +6,7 @@ import { isAdmin, useSession } from "@/lib/auth";
 import { PRIORITY_LABEL, TASK_STATUS_LABEL, formatDateTime, opsKeys, useOpsMutation } from "@/lib/ops";
 import type { Task, TaskCreate, TaskPriority, TaskStatus } from "@/lib/ops";
 import { OpsEmpty, OpsError, OpsField, OpsHead, Tag } from "@/components/ops/shared";
+import LiveUsage from "@/components/ops/LiveUsage";
 import type { Tone } from "@/components/ops/shared";
 
 const EMPTY_FORM: TaskCreate = { title: "", description: "", priority: "medium" };
@@ -34,7 +35,7 @@ export default function TasksPanel() {
 
   return (
     <div className="report-page" data-testid="tasks-page">
-      <OpsHead eyebrow="OPERASYON / GÖREVLER · CANLI VERİ" title="Görev kuyruğu" description="Görevler MongoDB'de kalıcı olarak saklanır; her oluşturma ve durum değişikliği denetim kaydına yazılır." aside={<Tag tone="green" testId="tasks-total-tag"><ListTodo size={12} /> {list.length} GÖREV</Tag>} />
+      <OpsHead eyebrow="OPERASYON / GÖREVLER · CANLI VERİ" title="Görev kuyruğu" description="Görevler MongoDB'de kalıcı olarak saklanır; her oluşturma ve durum değişikliği denetim kaydına yazılır." aside={<div className="flex items-center gap-3"><LiveUsage /><Tag tone="green" testId="tasks-total-tag"><ListTodo size={12} /> {list.length} GÖREV</Tag></div>} />
       <form
         className="hud-card ops-form"
         data-testid="task-create-form"
