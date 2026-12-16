@@ -7,7 +7,7 @@ Son güncelleme: 2026-12-16
 |---|---|
 | 1 - Windows sağlamlaştırma | ✅ Tamam (v0.3.1 yayında) |
 | 2 - Dağıtım (Win/macOS/Linux) | ⏳ Bekliyor - Windows ✅; macOS/Linux harici erişim gerektirir |
-| 3 - Sunucu ve merkezi altyapı | 🔄 Devam - 6 görevden 4'ü tamam |
+| 3 - Sunucu ve merkezi altyapı | 🔄 5/6 görev tamam, 1 kısmi |
 | 4 - Kullanıcılar / hesap sistemi | 🔄 Kısmen (çok kullanıcılı SQLite auth main'de) |
 | 5 - Bağımsız JARVIS + depolama | 🔄 Kısmen |
 | 6 - Cihaz bağlantısı (Win/iPhone/Android) | ⏳ Bekliyor - cihaz erişimi gerekir |
@@ -60,3 +60,20 @@ Son güncelleme: 2026-12-16
   - Veritabanı hatasında 200 + `degraded`/`error` döner (istisna fırlatmaz) - izleme sistemleri bunu okuyabilir
 - Test: `backend/tests/test_health.py` (2 test: kimliksiz `ok`, DB hatasında `degraded`) → geçti; görev 1-4 paketleri birlikte **21 test geçti**
 - Bilinen sınırlar: dış servis (sağlayıcı/API) bağlantı durumu yetkili `/api/status` yanıtındaki `external_services` alanında kalır; `/health` kasıtlı olarak yalnızca süreç+DB hazırlığını bildirir
+
+### Görev 5 - Kullanıcı rolüne göre özellik ve izin yönetimi ✅
+- Tarih: 2026-12-16 · Dal: `stage3/server-config`
+- Yapılanlar:
+  - `lib/permissions.py`: tek kaynak rol→özellik matrisi (`features_for`, `can`) - uç nokta düzeyindeki `require_admin/require_user` kontrolleri asıl yetkili olmaya devam eder
+  - `GET /permissions`: oturum sahibinin rolü ve kullanabileceği özellikler (UI kapılaması)
+  - `GET /permissions/matrix`: yalnızca admin - tüm matris
+- Test: `backend/tests/test_permissions.py` (4 test: operator ⊆ admin, bilinmeyen rol boş, admin-only özellikler, API self+matrix+403) → geçti; görev 1-5 paketleri birlikte **25 test geçti**
+
+### Görev 6 - Sunucu ile cihazlar arasında güvenli iletişim 🟡 (kısmi)
+- Tarih: 2026-12-16 · Dal: `stage3/server-config`
+- Yapılan: mevcut cihaz iletişimi güvenlik yüzeyi incelendi. Doğrulanan korumalar:
+  - Ajan tokenları **hash'li saklanıyor** (`agents.token_hash`), kayıt kodları hash'li ve tek kullanımlık
+  - Token rotasyonu ve ajan iptali (revoked) mevcut; webhook'lar HMAC + tek seferlik state ile
+  - CORS açık liste, Origin doğrulaması, oturum çerezleri HttpOnly+SameSite=Strict
+- Regresyon kanıtı: `tests/test_hub_security.py` → **40 test geçti**; 8 failed/10 error ortama bağlı (testler eski Linux konteyner yolunu sabit kodluyor: `FileNotFoundError: 'C:\app/desktop/agent/jarvis_agent.py'`) - değişikliklerimle ilgisiz
+- Kalan: hub protokolünün uçtan uca güvenlik denetimi (rate limit, token yaşam süresi, replay koruması ayrıntıları) tamamlanmadı - **tamamlanmış olarak raporlanmıyor**

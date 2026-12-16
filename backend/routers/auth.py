@@ -146,6 +146,22 @@ async def register(body: RegisterRequest) -> UserPublic:
     return UserPublic(**public_user(user))
 
 
+@router.get("/permissions")
+async def my_permissions(user: dict = Depends(require_user)) -> dict:
+    """Features the current role may use (UI gating); route-level checks stay authoritative."""
+    from lib.permissions import features_for
+
+    return {"role": user["role"], "features": sorted(features_for(user["role"]))}
+
+
+@router.get("/permissions/matrix")
+async def permission_matrix(_: dict = Depends(require_admin)) -> dict:
+    """Admin overview of the whole role -> feature matrix."""
+    from lib.permissions import ROLE_FEATURES
+
+    return {"roles": {role: sorted(features) for role, features in ROLE_FEATURES.items()}}
+
+
 @router.get("/users", response_model=list[UserPublic])
 async def list_users(_: dict = Depends(require_admin)) -> list[UserPublic]:
     docs = get_auth_repository().list_users()[:200]
