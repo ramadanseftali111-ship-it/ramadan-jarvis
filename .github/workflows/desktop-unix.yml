@@ -1,0 +1,83 @@
+name: Masaüstü macOS/Linux derlemesi
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            label: macos
+            bundles: app,dmg
+          - os: ubuntu-22.04
+            label: linux
+            bundles: deb,appimage
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Linux sistem bağımlılıkları
+        if: matrix.label == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libgtk-3-dev libayatana-appindicator3-dev
+
+      - name: Corepack ve Yarn hazırlığı
+        run: |
+          corepack enable
+          corepack prepare yarn@4.0.2 --activate
+          corepack yarn --version
+
+      - name: Arayüz derlemesi (frontend)
+        working-directory: frontend
+        run: |
+          corepack yarn install --immutable
+          corepack yarn build
+
+      - name: Python çekirdeği (PyInstaller)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m venv build-venv
+          VENVPY="build-venv/bin/python"
+          "$VENVPY" -m pip install --upgrade pip
+          "$VENVPY" -m pip install -r desktop/core/requirements-desktop.txt "pyinstaller>=6.10,<7"
+          "$VENVPY" -m PyInstaller --noconfirm --distpath desktop/build/pyi-dist --workpath desktop/build/pyi-work desktop/core/jarvis-core.spec
+          mkdir -p desktop/build/core desktop/build/frontend
+          cp -R desktop/build/pyi-dist/jarvis-core/. desktop/build/core/
+          cp -R frontend/dist/. desktop/build/frontend/
+          test -x desktop/build/core/jarvis-core
+
+      - name: Masaüstü uygulamasını paketle (Tauri)
+        working-directory: desktop
+        run: |
+          corepack yarn install --immutable
+          corepack yarn tauri build --bundles ${{ matrix.bundles }}
+
+      - name: Paketleri artifact olarak yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: ramadan-jarvis-${{ matrix.label }}
+          path: |
+            desktop/src-tauri/target/release/bundle/dmg/*.dmg
+            desktop/src-tauri/target/release/bundle/macos/*.app
+            desktop/src-tauri/target/release/bundle/deb/*.deb
+            desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
