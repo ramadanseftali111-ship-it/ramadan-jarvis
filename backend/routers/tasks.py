@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from lib.audit import record
 from lib.auth_store import get_auth_repository
-from lib.security import require_user
+from lib.security import require_admin, require_user
 from lib.tasks_sqlite import TasksSQLiteRepository
 from models.core import PRIORITY_TR, Task, TaskCreate, TaskStatus, TaskStatusUpdate, TaskUpdate, utcnow
 
@@ -28,6 +28,13 @@ async def create_task(body: TaskCreate, user: dict = Depends(require_user)) -> T
 async def list_tasks(status: TaskStatus | None = Query(default=None), user: dict = Depends(require_user)) -> list[Task]:
     docs = _repo().list(user["id"], status)
     return [Task(**doc) for doc in docs]
+
+
+@router.get("/system", response_model=list[Task])
+async def list_system_tasks(_: dict = Depends(require_admin)) -> list[Task]:
+    """Tasks created by automations have no owner (user_id NULL). They are kept out of every
+    personal list and shown here read-only, admin only."""
+    return [Task(**doc) for doc in _repo().list_system()]
 
 
 @router.get("/{task_id}", response_model=Task)

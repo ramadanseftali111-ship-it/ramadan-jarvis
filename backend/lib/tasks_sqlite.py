@@ -47,6 +47,14 @@ class TasksSQLiteRepository:
                 ).fetchall()
         return [dict(row) for row in rows]
 
+    def list_system(self, limit: int = 500) -> list[dict]:
+        """Automation/system tasks have no owner (user_id NULL); they are never mixed into a user list."""
+        with self.runtime.connect() as connection:
+            rows = connection.execute(
+                "SELECT * FROM tasks WHERE user_id IS NULL ORDER BY created_at DESC LIMIT ?", (limit,)
+            ).fetchall()
+        return [dict(row) for row in rows]
+
     def update(self, task_id: str, user_id: str, changes: dict) -> bool:
         if not changes or not set(changes).issubset(self.UPDATABLE):
             raise ValueError("unsupported task update")

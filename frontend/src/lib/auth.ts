@@ -1,6 +1,7 @@
 // Hand-written mirrors of backend/models/auth.py.
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
-import { ApiError, apiGet, apiPost } from "@/lib/api";
+import type { QueryClient } from "@tanstack/react-query";
+import { ApiError, apiGet, apiPost, UNAUTHORIZED_EVENT } from "@/lib/api";
 
 export type Role = "admin" | "operator";
 export interface UserPublic { id: string; username: string; display_name: string; role: Role; disabled: boolean; created_at: string; must_change_password: boolean }
@@ -70,6 +71,19 @@ export function useLogout() {
 export const isAdmin = (session: SessionInfo | null | undefined) => session?.user.role === "admin";
 /** Signed in AND allowed to use the app (a weak legacy password must be replaced first). */
 export const isActiveSession = (session: SessionInfo | null | undefined) => !!session && !session.user.must_change_password;
+
+/**
+ * Any API 401 means the session is gone (expired/revoked): flip the existing session query to
+ * signed-out so protected routes redirect to the sign-in page. Only acts when a session was
+ * considered active, so the signed-out /auth/me poll cannot loop. Non-401 errors are ignored.
+ */
+export function installUnauthorizedHandler(queryClient: QueryClient): () => void {
+  const handler = () => {
+    if (queryClient.getQueryData<SessionInfo | null>(authKey)) queryClient.setQueryData(authKey, null);
+  };
+  window.addEventListener(UNAUTHORIZED_EVENT, handler);
+  return () => window.removeEventListener(UNAUTHORIZED_EVENT, handler);
+}
 
 // ---- user management + security feed (mirrors backend/models/auth.py and routers/security.py) ----
 export interface UserCreate { username: string; display_name: string; password: string; role: Role }

@@ -79,12 +79,38 @@ class PersonalTasksApiTests(unittest.TestCase):
     # ---------- tests ----------
     def test_unauthenticated_requests_are_401(self) -> None:
         for method, path in (("get", "/api/tasks"), ("post", "/api/tasks"), ("get", "/api/tasks/x"),
-                             ("patch", "/api/tasks/x"), ("delete", "/api/tasks/x"), ("patch", "/api/tasks/x/status")):
+                             ("patch", "/api/tasks/x"), ("delete", "/api/tasks/x"), ("patch", "/api/tasks/x/status"),
+                             ("get", "/api/tasks/system")):
             kwargs = {}
             if method in ("post", "patch"):
                 kwargs["json"] = {"title": "x", "status": "todo"}
             response = getattr(self.client, method)(path, **kwargs)
             self.assertEqual(response.status_code, 401, f"{method} {path} -> {response.status_code}")
+
+    def test_system_tasks_are_admin_only_and_separate(self) -> None:
+        self._setup_owner()  # admin session
+        self._create_user("operator", OPERATOR_PASSWORD)
+        from lib.tasks_sqlite import TasksSQLiteRepository
+        TasksSQLiteRepository(self.repository.runtime).create({
+            "id": "sys-1", "user_id": None, "title": "otomasyon görevi", "description": "",
+            "priority": "medium", "due_date": None, "status": "todo",
+            "created_at": "2026-01-01T00:00:00+00:00", "updated_at": "2026-01-01T00:00:00+00:00"})
+
+        # admin: the personal list stays clean, the system list shows it read-only
+        self.assertEqual(self.client.get("/api/tasks").json(), [])
+        response = self.client.get("/api/tasks/system")
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual([t["id"] for t in response.json()], ["sys-1"])
+
+        # operator: forbidden, and still nothing leaks into the personal list
+        self._login("operator", OPERATOR_PASSWORD)
+        self.assertEqual(self.client.get("/api/tasks/system").status_code, 403)
+        self.assertEqual(self.client.get("/api/tasks").json(), [])
+
+        # a personal task never shows up in the system list
+        self._login("owner", OWNER_PASSWORD)
+        self._create_task("kişisel görev")
+        self.assertEqual([t["id"] for t in self.client.get("/api/tasks/system").json()], ["sys-1"])
 
     def test_crud_on_own_tasks(self) -> None:
         self._setup_owner()
