@@ -7,6 +7,8 @@ Son güncelleme: 2026-12-16
 |---|---|
 | 1 - Windows sağlamlaştırma | ✅ Tamam (v0.3.1 yayında) |
 | 1b - Windows sürüm algılama | ✅ Gerçek sürüm "Windows 11 (build 26300)" (platform.release() yanıltıcı "10" döndürürdü) - `test_machine_os.py` |
+| 1c - Canlı CPU/RAM göstergesi | 🟡 Backend ucu hazır: `GET /machine/usage` (hafif, CPU/RAM + zaman; disk/GPU yok) - `test_machine_usage.py`. **Arayüz bileşeni henüz yok** |
+| 1d - Farklı donanımlarda temiz kurulum | ❌ Yapılamaz - başka fiziksel bilgisayar gerekir |
 | 2 - Dağıtım (Win/macOS/Linux) | 🔄 Windows ✅ + indirme sayfası ✅; macOS/Linux harici erişim bekliyor |
 | 3 - Sunucu ve merkezi altyapı | 🔄 5/6 görev tamam, 1 kısmi |
 | 4 - Kullanıcılar / hesap sistemi | 🔄 Kısmen (çok kullanıcılı SQLite auth main'de) |

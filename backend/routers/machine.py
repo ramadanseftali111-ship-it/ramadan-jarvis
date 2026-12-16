@@ -195,6 +195,15 @@ async def hardware() -> HardwareInfo:
     return await run_in_threadpool(_hardware)
 
 
+@router.get("/machine/usage")
+async def usage(user: dict = Depends(require_user)) -> dict:
+    """Lightweight live CPU/RAM sample for the UI indicator (no disk/GPU probing).
+    cpu_percent is non-blocking (first call may be 0.0 until psutil has a baseline)."""
+    vm = psutil.virtual_memory()
+    return {"cpu_percent": psutil.cpu_percent(interval=None), "ram_percent": vm.percent,
+            "ram_used": vm.total - vm.available, "ram_total": vm.total, "read_at": utcnow()}
+
+
 # ---------------- storage ----------------
 REAL_FS = {"ext4", "ext3", "xfs", "btrfs", "zfs", "ntfs", "apfs", "hfs", "vfat", "exfat", "f2fs", "overlay"}
 
