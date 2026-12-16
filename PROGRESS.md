@@ -1,0 +1,101 @@
+# RAMADAN J.A.R.V.I.S. - İlerleme Kaydı
+
+Son güncelleme: 2026-12-16
+
+## 12 Aşamalık Program
+| Aşama | Durum |
+|---|---|
+| 1 - Windows sağlamlaştırma | ✅ Tamam (v0.3.1 yayında) |
+| 1b - Windows sürüm algılama | ✅ Gerçek sürüm "Windows 11 (build 26300)" (platform.release() yanıltıcı "10" döndürürdü) - `test_machine_os.py` |
+| 2 - Dağıtım (Win/macOS/Linux) | 🔄 Windows ✅ + indirme sayfası ✅; macOS/Linux harici erişim bekliyor |
+| 3 - Sunucu ve merkezi altyapı | 🔄 5/6 görev tamam, 1 kısmi |
+| 4 - Kullanıcılar / hesap sistemi | 🔄 Kısmen (çok kullanıcılı SQLite auth main'de) |
+| 5 - Bağımsız JARVIS + depolama | 🔄 Kısmen |
+| 6 - Cihaz bağlantısı (Win/iPhone/Android) | ⏳ Bekliyor - cihaz erişimi gerekir |
+| 7 - Arayüz | 🔄 Kısmen |
+| 8 - Zekâ ve tanıma | ⏳ Bekliyor - API anahtarları gerekir |
+| 9 - Ajan fabrikası | ⏳ Bekliyor |
+| 10 - E-ticaret / dış servisler | ⏳ Bekliyor - satıcı kimlik bilgileri gerekir |
+| 11 - Otomatik güncelleme / sürüm | 🟢 Altyapı hazır (updater + imzalama) |
+| 12 - Son güvenlik / tam sürüm | ⏳ Bekliyor |
+
+## Aşama 3 - Görev Kayıtları
+
+### Görev 1 - Sunucu yapılandırmasının son hâle getirilmesi ✅
+- Tarih: 2026-12-16 · Dal: `stage3/server-config` · Temel: main `21b5e2c8`
+- Yapılanlar:
+  - `backend/.env.example`: tüm ortam değişkenleri belgelendi (güvenli varsayılanlar, sırsız)
+  - `backend/lib/http_security.py`: `SecurityHeadersMiddleware` (nosniff, X-Frame-Options, Referrer-Policy, COOP, HSTS) - saf ASGI, akışı bozmaz
+  - `backend/server.py`: middleware bağlandı; başlangıçta `production_warnings()` uyarıları loglanır
+  - `backend/lib/config.py`: `production_warnings()` (insecure cookie, boş CORS, proxy kapatma)
+- Test: `backend/tests/test_server_config.py` (7 yeni) + güvenlik entegrasyonu (22) = **29 test geçti**
+- Bilinen sınırlar: HSTS yalnızca HTTPS arkasında etkilidir; 500 istisna yanıtları Starlette'in en dış katmanından döndüğü için başlık taşımayabilir (404/403 gibi kontrollü yanıtlar taşır)
+
+### Görev 2 - Merkezi kullanıcı kayıt ve hesap yönetiminin tamamlanması ✅
+- Tarih: 2026-12-16 · Dal: `stage3/server-config`
+- Yapılanlar:
+  - `auth_sqlite.set_role()`: rol değişimi + son etkin admin koruması (transaction içinde)
+  - `PATCH /users/{id}` genişletildi: `role` / `disabled` / `display_name` (kendi rolünü düşürme ve kendini kapatma engelli)
+  - `POST /users/{id}/password-reset`: geçici şifre + zorunlu değişim + tüm oturumların iptali
+  - `PATCH /auth/me`: kullanıcı kendi görünen adını değiştirir (rol/devre dışı yalnızca admin)
+  - `POST /auth/register`: `JARVIS_ALLOW_REGISTRATION` açıkken self-registration; **her zaman operator**, asla admin
+- Test: `backend/tests/test_user_management.py` (7 yeni) → hepsi geçti; auth/güvenlik paketlerinde 66 test geçti (4 failed + 7 error canlı sunucu/ADMIN_USERNAME bekleyen mevcut testler - CI'da çalıştırılmıyorlar)
+- Sınır: kullanıcı silme uç noktası bilinçli olarak eklenmedi (veri saklama kuralı) - devre dışı bırakma yeterli
+
+### Görev 3 - Sunucu yedekleme, kurtarma ve izleme sistemi ✅
+- Tarih: 2026-12-16 · Dal: `stage3/server-config`
+- Yapılanlar:
+  - `lib/backup.py`: SQLite online backup API ile bütünlük kontrollü yedek, saklama politikası (varsayılan 7), listeleme, güvenli geri yükleme (path traversal reddi + geri yükleme öncesi güvenlik kopyası)
+  - `server.py`: yaşam döngüsüne periyodik yedekleme görevi (en son yedek `JARVIS_BACKUP_HOURS`'tan eskI ise, saatte bir kontrol; kapanışta temiz iptal)
+  - `routers/system.py`: admin için `GET /system/backups` ve `POST /system/backups` (salt oluşturma; geri yükleme çevrimiçi yapılamaz)
+  - `scripts/restore_backup.py`: çevrimdışı kurtarma aracı
+  - `.env.example`: `JARVIS_BACKUP_HOURS`, `JARVIS_BACKUP_KEEP` belgelendi
+- Test: `backend/tests/test_backup.py` (5 test: tutarlılık, saklama, geri yükleme, traversal reddi, zamanlama mantığı) → **5/5 geçti**; tümü geçici veritabanlarında, canlı DB'ye dokunulmadı
+- Bilinen sınırlar: yedekler aynı diske yazılır (disk arızasına karşı harici kopya dağıtım ortamında alınmalı); geri yükleme yalnızca sunucu kapalıyken yapılmalıdır
+
+### Görev 4 - Merkezi servislerin sağlık ve bağlantı takibi ✅
+- Tarih: 2026-12-16 · Dal: `stage3/server-config`
+- Yapılanlar:
+  - `GET /api/health` (public, hafif): durum (`ok`/`degraded`), veritabanı bağlantısı (`ok`/`error`), sürüm, API sürümü, sunucu zamanı - yük dengeleyici/monitoring ve masaüstü kabuğu için hazırlık probu
+  - `models/meta.py`: `HealthStatus` modeli
+  - Veritabanı hatasında 200 + `degraded`/`error` döner (istisna fırlatmaz) - izleme sistemleri bunu okuyabilir
+- Test: `backend/tests/test_health.py` (2 test: kimliksiz `ok`, DB hatasında `degraded`) → geçti; görev 1-4 paketleri birlikte **21 test geçti**
+- Bilinen sınırlar: dış servis (sağlayıcı/API) bağlantı durumu yetkili `/api/status` yanıtındaki `external_services` alanında kalır; `/health` kasıtlı olarak yalnızca süreç+DB hazırlığını bildirir
+
+### Görev 5 - Kullanıcı rolüne göre özellik ve izin yönetimi ✅
+- Tarih: 2026-12-16 · Dal: `stage3/server-config`
+- Yapılanlar:
+  - `lib/permissions.py`: tek kaynak rol→özellik matrisi (`features_for`, `can`) - uç nokta düzeyindeki `require_admin/require_user` kontrolleri asıl yetkili olmaya devam eder
+  - `GET /permissions`: oturum sahibinin rolü ve kullanabileceği özellikler (UI kapılaması)
+  - `GET /permissions/matrix`: yalnızca admin - tüm matris
+- Test: `backend/tests/test_permissions.py` (4 test: operator ⊆ admin, bilinmeyen rol boş, admin-only özellikler, API self+matrix+403) → geçti; görev 1-5 paketleri birlikte **25 test geçti**
+
+### Görev 6 - Sunucu ile cihazlar arasında güvenli iletişim 🟡 (kısmi)
+- Tarih: 2026-12-16 · Dal: `stage3/server-config`
+- Yapılan: mevcut cihaz iletişimi güvenlik yüzeyi incelendi. Doğrulanan korumalar:
+  - Ajan tokenları **hash'li saklanıyor** (`agents.token_hash`), kayıt kodları hash'li ve tek kullanımlık
+  - Token rotasyonu ve ajan iptali (revoked) mevcut; webhook'lar HMAC + tek seferlik state ile
+  - CORS açık liste, Origin doğrulaması, oturum çerezleri HttpOnly+SameSite=Strict
+- Regresyon kanıtı: `tests/test_hub_security.py` → **40 test geçti**; 8 failed/10 error ortama bağlı (testler eski Linux konteyner yolunu sabit kodluyor: `FileNotFoundError: 'C:\app/desktop/agent/jarvis_agent.py'`) - değişikliklerimle ilgisiz
+- Kalan: hub protokolünün uçtan uca güvenlik denetimi (rate limit, token yaşam süresi, replay koruması ayrıntıları) tamamlanmadı - **tamamlanmış olarak raporlanmıyor**
+- Denetim eki (2026-12-16, salt okunur inceleme):
+  - **Hız sınırlama (EKSİK):** `POST /hub/desktop/{agent_id}/claim|progress|result` uçlarında rate limit YOK (kod taraması: yalnızca login brute-force ve tanılama cooldown'u mevcut). **Öneri:** token doğrulamasından SONRA çalışan anahtarlı limiter (agent_id + İP), kayan pencere/token-bucket, `429` + `Retry-After`, env ile yapılandırılabilir; yeni bağımlılık gerekmez, geçersiz tokenlar zaten 401 ile reddedildiği için bilgi sızdırmaz.
+    **DÜZELTME (2026-12-16):** uygulandı - `lib/agent_limiter.py` (kayan pencere, `JARVIS_AGENT_RATE_LIMIT`=120 / `JARVIS_AGENT_RATE_WINDOW`=60 sn), üç uçta token doğrulamasından SONRA `enforce_agent_limit()` çağrılıyor; `tests/test_agent_limiter.py` 4 test geçti (limit/dolma, pencere kayması, geçersiz yapılandırma, 429 + Retry-After + anahtar izolasyonu). Sınır: bellek içi limiter - süreç yeniden başlarsa sıfırlanır; çok süreçli dağıtımda paylaşımlı depo gerekir.
+  - **Token TTL (2026-12-16: TASARIM UYGULANDI ve TEST EDİLDİ):** `agents.expires_at` migration'ı eklendi (NULL = süresiz → mevcut tokenlar etkilenmez). `_machine()` süresi dolmuş tokenı 401 ile reddeder. Yeni tokenlar (kayıt + admin rotasyonu) `JARVIS_AGENT_TOKEN_DAYS` (varsayılan 30) TTL alır. `claim` yanıtında kalan ömür eşiğin altındaysa `X-Agent-Token-Renewed` başlığıyla yeni token döner; hash atomik karşılaştır-değiştir (`renew_token`) ile güncellenir ve eski token `expires_at`'a kadar geçerli kalır (kesintisiz geçiş). Testler: `tests/test_agent_ttl.py` (eski/NULL token geçerli, süresi dolmuş red, okunamayan tarih fail-closed, yenileme penceresi, env TTL, CAS yarışı) + regresyon paketi → **42 test geçti**. Sınır: istemci yeni başlığı yok sayarsa token süresi dolunca yeniden kayıt gerekir; geçiş döneminde NULL tokenlar hiç etkilenmez.
+  - **Gerçek sunucu/cihaz gerektiren testler:** hub güvenlik paketinin `/app` yolu düzeltilmiş hali, canlı sunucuda replay/rate-limit yük testleri, gerçek Windows ajanıyla uçtan uca claim/progress/result, mobil cihaz istemcileri.
+
+## Aşama 2 - Dağıtım Görev Kayıtları
+
+### İndirme sayfası ✅ (2026-12-16, dal `stage2/download-page`)
+- `download/index.html`: bağımsız statik sayfa; işletim sistemi algılama (saf, test edilebilir `pickPlatform()` fonksiyonu) ve otomatik indirme seçimi
+- Tarayıcı testi: `windows/macos/linux/unknown` örnekleri doğru sınıflandı; bu makinede Windows algılandı ve birincil buton v0.3.1 Setup.exe'ye yönlendirildi
+- Bağlantı doğrulaması: releases, doğrudan Setup.exe, tüm sürümler → hepsi HTTP 200
+- `CHANGELOG.md`: v0.3.0 ve v0.3.1 değişiklik notları
+
+### Windows doğrudan indirme ✅
+- `RAMADAN.JARVIS_0.3.1_x64-setup.exe` yayında ve HTTP 200 (v0.3.1 Release'i)
+
+### macOS / Linux paketleri ❌ (bu makinede yapılamaz)
+- macOS: Mac donanımı + Apple imzalama/notarization gerektirir
+- Linux: Linux çapraz derleme ortamı (WebKitGTK bağımlılıkları) gerektirir; gerçek cihazda test edilemez
+- İndirme sayfasında "Henüz yayınlanmadı" olarak dürüstçe gösteriliyor - doğrulanmış gibi sunulmuyor

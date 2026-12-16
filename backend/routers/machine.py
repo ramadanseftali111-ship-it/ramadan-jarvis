@@ -154,7 +154,15 @@ def _os_name() -> str:
     for line in _read("/etc/os-release").splitlines():
         if line.startswith("PRETTY_NAME="):
             return line.split("=", 1)[1].strip('"')
-    return f"{platform.system()} {platform.release()}"
+    name = f"{platform.system()} {platform.release()}"
+    if platform.system() == "Windows":
+        # platform.release() reports "10" on Windows 11 too; the build number is authoritative.
+        try:
+            build = int(platform.version().split(".")[-1])
+            name = f"Windows {'11' if build >= 22000 else '10'} (build {build})"
+        except (ValueError, IndexError):
+            pass
+    return name
 
 
 def _hardware() -> HardwareInfo:
