@@ -60,6 +60,7 @@ fn spawn_core(app: &AppHandle, port: u16) -> Result<Child, String> {
         .arg("--data-dir").arg(&data)
         .arg("--frontend").arg(res.join("frontend"))
         .arg("--parent-pid").arg(std::process::id().to_string())
+        .arg("--app-version").arg(app.package_info().version.to_string())
         .arg("--watch-stdin")
         .stdin(Stdio::piped())
         .stdout(log_file.try_clone().map_err(|e| format!("Log dosyası klonlanamadı: {}", e))?)

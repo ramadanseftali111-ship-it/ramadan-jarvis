@@ -8,7 +8,8 @@ One backend, two modes (same API, same data model, same accounts schema):
 import os
 
 APP_NAME = "RAMADAN J.A.R.V.I.S."
-APP_VERSION = "0.3.0"
+# The desktop shell passes its bundle version (--app-version) so this always matches tauri.conf.json.
+APP_VERSION = os.environ.get("JARVIS_APP_VERSION") or "0.3.0"
 API_VERSION = 1  # bump only on breaking API changes; desktop, cloud and future mobile clients compare it
 
 
