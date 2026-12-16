@@ -6,6 +6,9 @@ Son güncelleme: 2026-12-16
 | Aşama | Durum |
 |---|---|
 | 1 - Windows sağlamlaştırma | ✅ Tamam (v0.3.1 yayında) |
+| 1b - Windows sürüm algılama | ✅ Gerçek sürüm "Windows 11 (build 26300)" (platform.release() yanıltıcı "10" döndürürdü) - `test_machine_os.py` |
+| 1c - Canlı CPU/RAM göstergesi | ✅ `GET /machine/usage` (hafif uç) + `LiveUsage.tsx` bileşeni (4 sn yenileme, arka planda durur, hata durumunda güvenli mesaj) görev paneli başlığında. `tsc`+`vite build` ✅ · `test_machine_usage.py` ✅. Not: projede frontend test çalıştırıcısı yok (yalnızca tsc/vite doğrulaması) |
+| 1d - Farklı donanımlarda temiz kurulum | ❌ Yapılamaz - başka fiziksel bilgisayar gerekir |
 | 2 - Dağıtım (Win/macOS/Linux) | 🔄 Windows ✅ + indirme sayfası ✅; macOS/Linux harici erişim bekliyor |
 | 3 - Sunucu ve merkezi altyapı | 🔄 5/6 görev tamam, 1 kısmi |
 | 4 - Kullanıcılar / hesap sistemi | 🔄 Kısmen (çok kullanıcılı SQLite auth main'de) |
@@ -79,7 +82,8 @@ Son güncelleme: 2026-12-16
 - Kalan: hub protokolünün uçtan uca güvenlik denetimi (rate limit, token yaşam süresi, replay koruması ayrıntıları) tamamlanmadı - **tamamlanmış olarak raporlanmıyor**
 - Denetim eki (2026-12-16, salt okunur inceleme):
   - **Hız sınırlama (EKSİK):** `POST /hub/desktop/{agent_id}/claim|progress|result` uçlarında rate limit YOK (kod taraması: yalnızca login brute-force ve tanılama cooldown'u mevcut). **Öneri:** token doğrulamasından SONRA çalışan anahtarlı limiter (agent_id + İP), kayan pencere/token-bucket, `429` + `Retry-After`, env ile yapılandırılabilir; yeni bağımlılık gerekmez, geçersiz tokenlar zaten 401 ile reddedildiği için bilgi sızdırmaz.
-  - **Token TTL tasarımı (henüz UYGULANMADI):** `agents.expires_at` kolonu (NULL = süresiz → mevcut ajanlar etkilenmez). Doğrulama mevcut `revoked`/hash kontrolüne eklenir. Yenileme: `claim` yanıtında kalan ömür eşik altındaysa yeni token `X-Agent-Token-Renewed` başlığıyla döner, hash atomik güncellenir; eski token `expires_at`'a kadar geçerli kalır (kesintisiz geçiş). Eski ajanlar başlığı yok sayar → TTL yalnız yeni tokenlara uygulanır, geçiş dönemi belgelenir.
+    **DÜZELTME (2026-12-16):** uygulandı - `lib/agent_limiter.py` (kayan pencere, `JARVIS_AGENT_RATE_LIMIT`=120 / `JARVIS_AGENT_RATE_WINDOW`=60 sn), üç uçta token doğrulamasından SONRA `enforce_agent_limit()` çağrılıyor; `tests/test_agent_limiter.py` 4 test geçti (limit/dolma, pencere kayması, geçersiz yapılandırma, 429 + Retry-After + anahtar izolasyonu). Sınır: bellek içi limiter - süreç yeniden başlarsa sıfırlanır; çok süreçli dağıtımda paylaşımlı depo gerekir.
+  - **Token TTL (2026-12-16: TASARIM UYGULANDI ve TEST EDİLDİ):** `agents.expires_at` migration'ı eklendi (NULL = süresiz → mevcut tokenlar etkilenmez). `_machine()` süresi dolmuş tokenı 401 ile reddeder. Yeni tokenlar (kayıt + admin rotasyonu) `JARVIS_AGENT_TOKEN_DAYS` (varsayılan 30) TTL alır. `claim` yanıtında kalan ömür eşiğin altındaysa `X-Agent-Token-Renewed` başlığıyla yeni token döner; hash atomik karşılaştır-değiştir (`renew_token`) ile güncellenir ve eski token `expires_at`'a kadar geçerli kalır (kesintisiz geçiş). Testler: `tests/test_agent_ttl.py` (eski/NULL token geçerli, süresi dolmuş red, okunamayan tarih fail-closed, yenileme penceresi, env TTL, CAS yarışı) + regresyon paketi → **42 test geçti**. Sınır: istemci yeni başlığı yok sayarsa token süresi dolunca yeniden kayıt gerekir; geçiş döneminde NULL tokenlar hiç etkilenmez.
   - **Gerçek sunucu/cihaz gerektiren testler:** hub güvenlik paketinin `/app` yolu düzeltilmiş hali, canlı sunucuda replay/rate-limit yük testleri, gerçek Windows ajanıyla uçtan uca claim/progress/result, mobil cihaz istemcileri.
 
 ## Aşama 2 - Dağıtım Görev Kayıtları
@@ -97,3 +101,19 @@ Son güncelleme: 2026-12-16
 - macOS: Mac donanımı + Apple imzalama/notarization gerektirir
 - Linux: Linux çapraz derleme ortamı (WebKitGTK bağımlılıkları) gerektirir; gerçek cihazda test edilemez
 - İndirme sayfasında "Henüz yayınlanmadı" olarak dürüstçe gösteriliyor - doğrulanmış gibi sunulmuyor
+
+### 2. aşama 7 görev değerlendirmesi (2026-12-16)
+| # | Görev | Durum |
+|---|---|---|
+| 1 | İndirme web sayfası | ✅ Tamamlandı - `download/index.html`, tarayıcıda test edildi |
+| 2 | Windows doğrudan indirme | ✅ Tamamlandı - v0.3.1 Setup.exe HTTP 200 |
+| 3 | macOS paketi | ❌ Dış bağımlılık - Mac + Apple sertifikası |
+| 4 | Linux paketi | ❌ Dış bağımlılık - Linux derleme ortamı |
+| 5 | İşletim sistemi algılama | ✅ Tamamlandı - `pickPlatform()` 4 örnekle test edildi |
+| 6 | Otomatik indirme seçimi | ✅ Tamamlandı - Windows'ta buton doğru URL'ye gidiyor |
+| 7 | Sürüm geçmişi / değişiklik notları | ✅ Tamamlandı - `CHANGELOG.md` |
+
+### Herkese açık yayın (GitHub Pages) ❌ dış bağımlılık
+- API kontrolü (2026-12-16): GitHub Pages **yapılandırılmamış**
+- Etkinleştirmek canlı yayına alma demektir; yetki verilmediği için yapılmadı
+- Gerekli: Pages'in açılması (depo yöneticisi) ve belki alan adı - onay gerektirir
