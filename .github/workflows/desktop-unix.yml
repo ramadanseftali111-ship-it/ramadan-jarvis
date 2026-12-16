@@ -2,6 +2,9 @@ name: Masaüstü macOS/Linux derlemesi
 
 on:
   workflow_dispatch:
+  # Geçici: yalnızca geliştirme dalında ilk doğrulama için (sonra kaldırılacak)
+  push:
+    branches: [stage2/download-page]
 
 permissions:
   contents: read
