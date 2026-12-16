@@ -16,6 +16,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, R
 from fastapi.responses import PlainTextResponse, RedirectResponse
 
 from lib.audit import record
+from lib.agent_limiter import enforce_agent_limit
 from lib.auth_store import get_auth_repository
 from lib.capabilities import capability
 from lib.auth_store import get_auth_repository
@@ -609,8 +610,9 @@ async def _machine(agent_id: str, token: str) -> dict:
 
 
 @desktop_router.post("/{agent_id}/claim")
-async def desktop_claim(agent_id: str, x_agent_token: str = Header(default="")) -> dict:
+async def desktop_claim(agent_id: str, request: Request, x_agent_token: str = Header(default="")) -> dict:
     m = await _machine(agent_id, x_agent_token)
+    enforce_agent_limit(request, agent_id)
     now = utcnow()
     AgentsSQLiteRepository(get_auth_repository().runtime).heartbeat(agent_id, now.isoformat(timespec="seconds"), None)
     with_agents = HubSQLiteRepository(get_auth_repository().runtime)
@@ -627,16 +629,18 @@ async def desktop_claim(agent_id: str, x_agent_token: str = Header(default="")) 
 
 
 @desktop_router.post("/{agent_id}/tasks/{task_id}/progress", status_code=204)
-async def desktop_progress(agent_id: str, task_id: str, body: dict, x_agent_token: str = Header(default="")) -> Response:
+async def desktop_progress(agent_id: str, task_id: str, body: dict, request: Request, x_agent_token: str = Header(default="")) -> Response:
     await _machine(agent_id, x_agent_token)
+    enforce_agent_limit(request, agent_id)
     HubSQLiteRepository(get_auth_repository().runtime).update_desktop_progress(
         task_id, agent_id, max(0, min(99, int(body.get("progress", 0)))), str(body.get("note", ""))[:200])
     return Response(status_code=204)
 
 
 @desktop_router.post("/{agent_id}/tasks/{task_id}/result")
-async def desktop_result(agent_id: str, task_id: str, body: dict, x_agent_token: str = Header(default="")) -> dict:
+async def desktop_result(agent_id: str, task_id: str, body: dict, request: Request, x_agent_token: str = Header(default="")) -> dict:
     m = await _machine(agent_id, x_agent_token)
+    enforce_agent_limit(request, agent_id)
     if len(json.dumps(body, default=str)) > 300_000:
         raise HTTPException(status_code=413, detail="Sonuç çok büyük")
     task = HubSQLiteRepository(get_auth_repository().runtime).get_desktop_task(task_id, agent_id)

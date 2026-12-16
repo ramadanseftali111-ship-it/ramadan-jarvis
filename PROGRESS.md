@@ -6,7 +6,7 @@ Son güncelleme: 2026-12-16
 | Aşama | Durum |
 |---|---|
 | 1 - Windows sağlamlaştırma | ✅ Tamam (v0.3.1 yayında) |
-| 2 - Dağıtım (Win/macOS/Linux) | ⏳ Bekliyor - Windows ✅; macOS/Linux harici erişim gerektirir |
+| 2 - Dağıtım (Win/macOS/Linux) | 🔄 Windows ✅ + indirme sayfası ✅; macOS/Linux harici erişim bekliyor |
 | 3 - Sunucu ve merkezi altyapı | 🔄 5/6 görev tamam, 1 kısmi |
 | 4 - Kullanıcılar / hesap sistemi | 🔄 Kısmen (çok kullanıcılı SQLite auth main'de) |
 | 5 - Bağımsız JARVIS + depolama | 🔄 Kısmen |
@@ -79,5 +79,22 @@ Son güncelleme: 2026-12-16
 - Kalan: hub protokolünün uçtan uca güvenlik denetimi (rate limit, token yaşam süresi, replay koruması ayrıntıları) tamamlanmadı - **tamamlanmış olarak raporlanmıyor**
 - Denetim eki (2026-12-16, salt okunur inceleme):
   - **Hız sınırlama (EKSİK):** `POST /hub/desktop/{agent_id}/claim|progress|result` uçlarında rate limit YOK (kod taraması: yalnızca login brute-force ve tanılama cooldown'u mevcut). **Öneri:** token doğrulamasından SONRA çalışan anahtarlı limiter (agent_id + İP), kayan pencere/token-bucket, `429` + `Retry-After`, env ile yapılandırılabilir; yeni bağımlılık gerekmez, geçersiz tokenlar zaten 401 ile reddedildiği için bilgi sızdırmaz.
+    **DÜZELTME (2026-12-16):** uygulandı - `lib/agent_limiter.py` (kayan pencere, `JARVIS_AGENT_RATE_LIMIT`=120 / `JARVIS_AGENT_RATE_WINDOW`=60 sn), üç uçta token doğrulamasından SONRA `enforce_agent_limit()` çağrılıyor; `tests/test_agent_limiter.py` 4 test geçti (limit/dolma, pencere kayması, geçersiz yapılandırma, 429 + Retry-After + anahtar izolasyonu). Sınır: bellek içi limiter - süreç yeniden başlarsa sıfırlanır; çok süreçli dağıtımda paylaşımlı depo gerekir.
   - **Token TTL tasarımı (henüz UYGULANMADI):** `agents.expires_at` kolonu (NULL = süresiz → mevcut ajanlar etkilenmez). Doğrulama mevcut `revoked`/hash kontrolüne eklenir. Yenileme: `claim` yanıtında kalan ömür eşik altındaysa yeni token `X-Agent-Token-Renewed` başlığıyla döner, hash atomik güncellenir; eski token `expires_at`'a kadar geçerli kalır (kesintisiz geçiş). Eski ajanlar başlığı yok sayar → TTL yalnız yeni tokenlara uygulanır, geçiş dönemi belgelenir.
   - **Gerçek sunucu/cihaz gerektiren testler:** hub güvenlik paketinin `/app` yolu düzeltilmiş hali, canlı sunucuda replay/rate-limit yük testleri, gerçek Windows ajanıyla uçtan uca claim/progress/result, mobil cihaz istemcileri.
+
+## Aşama 2 - Dağıtım Görev Kayıtları
+
+### İndirme sayfası ✅ (2026-12-16, dal `stage2/download-page`)
+- `download/index.html`: bağımsız statik sayfa; işletim sistemi algılama (saf, test edilebilir `pickPlatform()` fonksiyonu) ve otomatik indirme seçimi
+- Tarayıcı testi: `windows/macos/linux/unknown` örnekleri doğru sınıflandı; bu makinede Windows algılandı ve birincil buton v0.3.1 Setup.exe'ye yönlendirildi
+- Bağlantı doğrulaması: releases, doğrudan Setup.exe, tüm sürümler → hepsi HTTP 200
+- `CHANGELOG.md`: v0.3.0 ve v0.3.1 değişiklik notları
+
+### Windows doğrudan indirme ✅
+- `RAMADAN.JARVIS_0.3.1_x64-setup.exe` yayında ve HTTP 200 (v0.3.1 Release'i)
+
+### macOS / Linux paketleri ❌ (bu makinede yapılamaz)
+- macOS: Mac donanımı + Apple imzalama/notarization gerektirir
+- Linux: Linux çapraz derleme ortamı (WebKitGTK bağımlılıkları) gerektirir; gerçek cihazda test edilemez
+- İndirme sayfasında "Henüz yayınlanmadı" olarak dürüstçe gösteriliyor - doğrulanmış gibi sunulmuyor
