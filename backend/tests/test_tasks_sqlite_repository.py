@@ -109,8 +109,16 @@ class TasksSQLiteRepositoryTests(unittest.TestCase):
             indexes = [r[0] for r in connection.execute("SELECT name FROM sqlite_schema WHERE type='index' AND tbl_name='tasks'")]
             self.assertIn("idx_tasks__user_created", indexes)
         self.assertEqual(result["table_count"], 37)
+        self.assertIn("tasks.user_id", result["column_migrations"]["added_columns"])
+        auto_backup = Path(result["column_migrations"]["backup"])
+        self.assertTrue(auto_backup.is_file())
+        with closing(sqlite3.connect(auto_backup)) as connection:
+            self.assertEqual(connection.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+            self.assertEqual(connection.execute("SELECT count(*) FROM tasks").fetchone()[0], 2)
 
-        apply_schema(self.runtime)  # idempotent: a second run must not fail or duplicate anything
+        second = apply_schema(self.runtime)  # idempotent: nothing left to add, no new backup
+        self.assertEqual(second["column_migrations"]["added_columns"], [])
+        self.assertIsNone(second["column_migrations"]["backup"])
 
 
 if __name__ == "__main__":
