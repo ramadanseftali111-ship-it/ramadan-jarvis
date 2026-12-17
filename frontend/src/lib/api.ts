@@ -18,6 +18,13 @@ export class ApiError extends Error {
 
 type JsonBody = unknown;
 
+/** Fired on any API 401 so the session query can flip to signed-out (see lib/auth.ts). */
+export const UNAUTHORIZED_EVENT = "jarvis:unauthorized";
+
+function noteStatus(status: number): void {
+  if (status === 401) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+}
+
 function csrfToken(): string {
   const match = document.cookie.match(/(?:^|; )jarvis_csrf=([^;]+)/);
   return match ? decodeURIComponent(match[1]) : "";
@@ -37,6 +44,7 @@ async function request<T>(method: string, path: string, body?: JsonBody): Promis
 
   // FastAPI reports request-validation failures as 422 with a {detail: [...]} body.
   if (!res.ok) {
+    noteStatus(res.status);
     const errBody = await res.json().catch(() => null);
     throw new ApiError(res.status, errBody);
   }

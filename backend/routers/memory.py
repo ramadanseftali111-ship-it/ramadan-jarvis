@@ -19,7 +19,7 @@ router = APIRouter(prefix="/memory", tags=["memory"])
 async def overview(user: dict = Depends(require_user)) -> MemoryOverview:
     by_kind = MemorySQLiteRepository(get_auth_repository().runtime).count_by_kind(user["id"])
     tasks = TasksSQLiteRepository(get_auth_repository().runtime)
-    tasks_total, tasks_open, tasks_done = tasks.count(), tasks.count(("todo", "in_progress")), tasks.count(("done",))
+    tasks_total, tasks_open, tasks_done = tasks.count(user["id"]), tasks.count(user["id"], ("todo", "in_progress")), tasks.count(user["id"], ("done",))
     return MemoryOverview(entries_total=sum(by_kind.values()), by_kind=by_kind,
                           tasks_total=tasks_total, tasks_open=tasks_open, tasks_done=tasks_done)
 
@@ -33,7 +33,7 @@ async def list_entries(kind: MemoryKind | None = Query(default=None), user: dict
 @router.get("/search", response_model=MemorySearchResult)
 async def search(q: str = Query(min_length=1, max_length=100), user: dict = Depends(require_user)) -> MemorySearchResult:
     entries = MemorySQLiteRepository(get_auth_repository().runtime).search(user["id"], q)
-    tasks = TasksSQLiteRepository(get_auth_repository().runtime).search(q)
+    tasks = TasksSQLiteRepository(get_auth_repository().runtime).search(q, user["id"])
     return MemorySearchResult(entries=[MemoryEntry(**d) for d in entries], tasks=[Task(**t) for t in tasks])
 
 

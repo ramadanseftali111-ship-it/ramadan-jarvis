@@ -27,7 +27,7 @@
   <header>
     <img src="icon.ico" alt="" />
     <div>
-      <h1>RAMADAN J.A.R.V.I.S.</h1>
+      <h1>MERIS</h1>
       <div class="muted">Sürüm <span id="version" data-testid="about-version">…</span></div>
     </div>
   </header>
@@ -62,7 +62,7 @@
     if (a.release) {
       official = a.release.sha256;
       $("official-sha").textContent = official;
-      $("official-status").textContent = `${a.release.file_name} · ${a.release.size.toLocaleString("tr-TR")} bayt · kaynak: JARVIS sunucusu`;
+      $("official-status").textContent = `${a.release.file_name} · ${a.release.size.toLocaleString("tr-TR")} bayt · kaynak: MERIS sunucusu`;
       $("copy").disabled = false;
     } else {
       $("official-sha").textContent = "Doğrulanamadı";

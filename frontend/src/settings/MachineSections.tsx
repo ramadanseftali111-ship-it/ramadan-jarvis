@@ -28,7 +28,7 @@ export function LongMemorySection({ bundle, onJump }: { bundle: SettingsBundle; 
         <Stat label="Otomatik kayıt" value={conv.auto_memory ? "AÇIK" : "KAPALI"} testId="longmem-stat-auto" tone={conv.auto_memory ? "ok" : "off"} />
         <Stat label="Yanıt başına geçmiş" value={`${conv.history_turns} tur`} testId="longmem-stat-turns" />
       </div>
-      <Notice testId="longmem-how-notice">Her yanıtta JARVIS şunları kullanır: hafıza kayıtlarınız (mesajınızla eşleşenler önce), son {conv.history_turns} konuşma turu ve önceki oturumlardan mesajınızla eşleşen konuşma parçaları. Kalıcı bir bilgi söylediğinizde JARVIS bunu {conv.auto_memory ? "otomatik olarak" : "yalnızca 'hatırla' dediğinizde"} hafızaya ekler. Bu ayarlar Konuşma Sistemi bölümünden değiştirilir.</Notice>
+      <Notice testId="longmem-how-notice">Her yanıtta MERIS şunları kullanır: hafıza kayıtlarınız (mesajınızla eşleşenler önce), son {conv.history_turns} konuşma turu ve önceki oturumlardan mesajınızla eşleşen konuşma parçaları. Kalıcı bir bilgi söylediğinizde MERIS bunu {conv.auto_memory ? "otomatik olarak" : "yalnızca 'hatırla' dediğinizde"} hafızaya ekler. Bu ayarlar Konuşma Sistemi bölümünden değiştirilir.</Notice>
       <div className="sc-grid">
         <Card title="Hafızadan geri çağır" wide testId="longmem-recall-card">
           <form className="sc-inline" onSubmit={(e) => { e.preventDefault(); setRecallQ(rq.trim()); }}>
@@ -37,9 +37,9 @@ export function LongMemorySection({ bundle, onJump }: { bundle: SettingsBundle; 
           </form>
           {recallQ && recall.data && (
             <div className="sc-search-results" data-testid="longmem-recall-results">
-              <small>JARVIS bu soruya cevap verirken {recall.data.entries.length} hafıza kaydı ve {recall.data.messages.length} eski konuşma parçası kullanır</small>
+              <small>MERIS bu soruya cevap verirken {recall.data.entries.length} hafıza kaydı ve {recall.data.messages.length} eski konuşma parçası kullanır</small>
               {recall.data.entries.slice(0, 10).map((e) => <div key={e.id} className="sc-hit"><em>{MEMORY_KIND_LABEL[e.kind]}{e.source === "auto" ? " · OTOMATİK" : ""}</em> {e.content}</div>)}
-              {recall.data.messages.map((m) => <div key={m.id} className="sc-hit"><em>{m.role === "user" ? "SEN" : "JARVIS"} · {formatDateTime(m.created_at)}</em> {m.text}</div>)}
+              {recall.data.messages.map((m) => <div key={m.id} className="sc-hit"><em>{m.role === "user" ? "SEN" : "MERIS"} · {formatDateTime(m.created_at)}</em> {m.text}</div>)}
             </div>
           )}
           <div className="sc-actions"><button className="sc-btn sc-btn-ghost" onClick={() => onJump("hafiza")} data-testid="longmem-go-memory-button">Hafıza kayıtlarını yönet</button></div>
@@ -56,7 +56,7 @@ export function LongMemorySection({ bundle, onJump }: { bundle: SettingsBundle; 
           <div className="sc-convo sc-convo-tall">
             {msgs.map((m) => (
               <p key={m.id} data-testid={`longmem-message-${m.id}`}>
-                <b>{m.role === "user" ? "SEN" : `JARVIS${m.model ? ` · ${m.model}` : ""}`}</b> {m.text} <span className="sc-dim mono">{formatDateTime(m.created_at)}</span>
+                <b>{m.role === "user" ? "SEN" : `MERIS${m.model ? ` · ${m.model}` : ""}`}</b> {m.text} <span className="sc-dim mono">{formatDateTime(m.created_at)}</span>
                 <button className="sc-x" onClick={() => del.mutate(m.id)} aria-label="Mesajı sil" data-testid={`longmem-message-delete-${m.id}`}>×</button>
               </p>
             ))}
@@ -101,8 +101,8 @@ export function HardwareSection() {
   const h = hw.isError ? undefined : hw.data;
   return (
     <>
-      <SectionHead code="I" title="Donanım Bilgileri" desc="İşlemci, bellek, GPU ve işletim sistemi — JARVIS sunucusundan ve bu cihazın tarayıcısından canlı okunur." />
-      <Notice tone="warn" testId="hardware-source-notice">JARVIS şu an bulutta çalıştığı için "Sunucu" bilgileri bulut makinesine aittir. Windows bilgisayarınızın tam donanım bilgisi masaüstü uygulaması kurulduğunda bu ekranda görünecek. "Bu cihaz" kartı yalnızca tarayıcının paylaştığı sınırlı bilgileri gösterir.</Notice>
+      <SectionHead code="I" title="Donanım Bilgileri" desc="İşlemci, bellek, GPU ve işletim sistemi — MERIS sunucusundan ve bu cihazın tarayıcısından canlı okunur." />
+      <Notice tone="warn" testId="hardware-source-notice">MERIS şu an bulutta çalıştığı için "Sunucu" bilgileri bulut makinesine aittir. Windows bilgisayarınızın tam donanım bilgisi masaüstü uygulaması kurulduğunda bu ekranda görünecek. "Bu cihaz" kartı yalnızca tarayıcının paylaştığı sınırlı bilgileri gösterir.</Notice>
       {!admin && <Notice tone="warn" testId="hardware-admin-only">Sunucu donanım bilgileri güvenlik nedeniyle yalnızca yöneticiye gösterilir.</Notice>}
       {hw.isError && <Notice tone="warn">Donanım bilgisi alınamadı.</Notice>}
       {h && (
@@ -130,7 +130,7 @@ export function HardwareSection() {
           {h && <>
             <Row label="Toplam RAM" hint={`kullanılan ${formatBytes(h.ram_used)} · boş ${formatBytes(h.ram_available)}`}><span className="mono" data-testid="hardware-ram-total">{formatBytes(h.ram_total)}</span></Row>
             <Bar percent={h.ram_percent} testId="hardware-ram-bar" />
-            {h.container_memory_limit != null && <Row label="Konteyner bellek sınırı" hint={h.container_memory_used != null ? `JARVIS konteyneri ${formatBytes(h.container_memory_used)} kullanıyor` : undefined}><span className="mono">{formatBytes(h.container_memory_limit)}</span></Row>}
+            {h.container_memory_limit != null && <Row label="Konteyner bellek sınırı" hint={h.container_memory_used != null ? `MERIS konteyneri ${formatBytes(h.container_memory_used)} kullanıyor` : undefined}><span className="mono">{formatBytes(h.container_memory_limit)}</span></Row>}
             <Row label="GPU" hint={h.gpu_note}>
               {h.gpus.length ? <span data-testid="hardware-gpu">{h.gpus.map((g) => `${g.name}${g.memory_total ? ` · ${formatBytes(g.memory_total)}` : ""}`).join(", ")}</span> : <Chip state="off" testId="hardware-gpu">GPU YOK</Chip>}
             </Row>
@@ -172,8 +172,8 @@ export function StorageSection({ onJump }: { onJump: (id: string) => void }) {
   const main = s?.disks[0];
   return (
     <>
-      <SectionHead code="J" title="Depolama Yönetimi" desc="Disk kapasitesi, kullanılan ve boş alan; JARVIS verilerinin kapladığı yer." />
-      <Notice tone="warn" testId="storage-source-notice">Diskler JARVIS sunucusunun (bulut) diskleridir. Windows bilgisayarınızın C:/D: sürücüleri masaüstü uygulaması kurulduğunda görünecek.</Notice>
+      <SectionHead code="J" title="Depolama Yönetimi" desc="Disk kapasitesi, kullanılan ve boş alan; MERIS verilerinin kapladığı yer." />
+      <Notice tone="warn" testId="storage-source-notice">Diskler MERIS sunucusunun (bulut) diskleridir. Windows bilgisayarınızın C:/D: sürücüleri masaüstü uygulaması kurulduğunda görünecek.</Notice>
       {!admin && <Notice tone="warn" testId="storage-admin-only">Sunucu disk bilgileri güvenlik nedeniyle yalnızca yöneticiye gösterilir.</Notice>}
       {main && (
         <div className="sc-stats">
@@ -187,7 +187,7 @@ export function StorageSection({ onJump }: { onJump: (id: string) => void }) {
           {st.isPending && <Empty>Okunuyor…</Empty>}
           {s?.disks.map((d) => <DiskRow key={d.mount} d={d} />)}
         </Card>
-        <Card title="JARVIS verileri" testId="storage-jarvis-card">
+        <Card title="MERIS verileri" testId="storage-jarvis-card">
           {s && <>
             <Row label="Veritabanı (veri / disk)"><span className="mono" data-testid="storage-db-size">{formatBytes(s.jarvis.db_data_bytes)} / {formatBytes(s.jarvis.db_storage_bytes)}</span></Row>
             <Row label="Dizinler"><span className="mono">{formatBytes(s.jarvis.db_index_bytes)} · {s.jarvis.collections} koleksiyon</span></Row>

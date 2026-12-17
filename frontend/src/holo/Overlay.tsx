@@ -8,9 +8,9 @@ import { useVoiceInput, voiceInputSupport } from "@/lib/voiceInput";
 import type { Zone } from "@/holo/commands";
 
 export const MOOD_LABEL: Record<AvatarMood, string> = { idle: "BEKLEMEDE", listening: "DİNLİYOR", thinking: "DÜŞÜNÜYOR", speaking: "KONUŞUYOR", working: "İŞLEM YAPIYOR" };
-export const PANEL_IDLE_MS = 30_000; // a panel nobody looks at closes itself: JARVIS keeps the stage clear
+export const PANEL_IDLE_MS = 30_000; // a panel nobody looks at closes itself: MERIS keeps the stage clear
 
-/** Opened by JARVIS for a command. Closes itself: `autoCloseMs` after the job is done, otherwise after
+/** Opened by MERIS for a command. Closes itself: `autoCloseMs` after the job is done, otherwise after
  *  PANEL_IDLE_MS without attention. Hover or keyboard focus inside pauses the countdown; leaving restarts it. */
 export function HoloPanel({ title, eyebrow, slot, autoCloseMs, idleMs = PANEL_IDLE_MS, onClose, children, testId }: {
   title: string; eyebrow: string; slot: string; autoCloseMs?: number; idleMs?: number; onClose: () => void; children: React.ReactNode; testId: string;
@@ -92,7 +92,7 @@ export function CommandBar({ onSubmit, onFocusChange, onMicToggle, onListenChang
   const submit = (text: string) => { if (!text.trim()) return; onSubmit(text.trim()); setValue(""); };
   const voice = useVoiceInput({
     enabled: micOn, paused: micPaused, deviceId: micDeviceId,
-    onInterim: setValue, // only speech addressed to JARVIS appears here
+    onInterim: setValue, // only speech addressed to MERIS appears here
     onCommand: (text) => submit(text),
     onWake: () => toast.message("Dinliyorum…", { id: "mic-wake", duration: 2500 }),
     onFatal: (message) => { toast.error(message, { id: "mic-error", duration: 9000 }); onMicToggle(false); },
@@ -100,7 +100,7 @@ export function CommandBar({ onSubmit, onFocusChange, onMicToggle, onListenChang
   });
   if (armRef) armRef.current = voice.arm;
   const unsupported = voiceInputSupport();
-  const micLabel = micOn ? "Mikrofonu kapat (sürekli dinleme açık)" : unsupported || "Mikrofonu aç: 'Jarvis' deyip konuş";
+  const micLabel = micOn ? "Mikrofonu kapat (sürekli dinleme açık)" : unsupported || "Mikrofonu aç: 'MERIS' deyip konuş";
   return (
     <div className="holo-command" data-testid="command-bar">
       <MoodIndicator mood={mood} />
@@ -112,8 +112,8 @@ export function CommandBar({ onSubmit, onFocusChange, onMicToggle, onListenChang
           onChange={(e) => setValue(e.target.value)}
           onFocus={() => onFocusChange(true)}
           onBlur={() => onFocusChange(false)}
-          placeholder={micOn ? (voice.listening ? "Dinliyorum… 'Jarvis' deyip konuş" : "Mikrofon hazırlanıyor…") : "Jarvis'e bir görev ver ya da mikrofona bas…"}
-          aria-label="Jarvis komutu"
+          placeholder={micOn ? (voice.listening ? "Dinliyorum… 'MERIS' deyip konuş" : "Mikrofon hazırlanıyor…") : "MERIS'e bir görev ver ya da mikrofona bas…"}
+          aria-label="MERIS komutu"
           data-testid="command-input"
         />
         <button type="button" className={`cmd-mic${micOn && voice.listening ? " is-listening" : ""}${voice.state === "error" ? " is-error" : ""}`}
@@ -167,7 +167,7 @@ function ActiveModelFlag({ data }: { data?: ActiveModel }) {
 export function TopHud({ mood, apiOnline, user, onLogout, alerts = 0, onAlerts, aiLabel, activeModel }: { mood: AvatarMood; apiOnline: boolean; user?: { name: string; role: string }; onLogout?: () => void; alerts?: number; onAlerts?: () => void; aiLabel?: string; activeModel?: ActiveModel }) {
   return (
     <header className="holo-hud" data-testid="holo-hud">
-      <div className="hud-brand"><span className="hud-glyph">J</span><div><strong>RAMADAN <em>J.A.R.V.I.S.</em></strong><span data-testid="avatar-mood">{MOOD_LABEL[mood]}</span></div></div>
+      <div className="hud-brand"><span className="hud-glyph">J</span><div><strong><em>MERIS</em></strong><span data-testid="avatar-mood">{MOOD_LABEL[mood]}</span></div></div>
       <div className="hud-flags">
         <span className={apiOnline ? "flag-on" : "flag-warn"} data-testid="hud-api-status">{apiOnline ? "API BAĞLI" : "API YOK"}</span>
         {user && <ActiveModelFlag data={activeModel} />}

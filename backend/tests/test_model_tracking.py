@@ -99,7 +99,7 @@ async def test_model_question_unverified_says_so(monkeypatch, fake_provider):
     _FakeProvider.reported = "gpt-6-luna"
     text, served = await mt.answer_model_question({"id": "pytest-model-user"})
     assert served == "gpt-6-luna" and "gpt-6-luna" in text and "route-llm" in text  # routed: requested vs real both stated
-    assert "aynı Jarvis" in text  # persona is independent of the model
+    assert "aynı MERIS" in text  # persona is independent of the model
 
 
 def test_model_question_detection():
@@ -134,7 +134,7 @@ def test_served_name_rejects_junk():
 def test_persona_is_model_independent():
     from routers.chat import build_system
     s = build_system("Ramadan", "normal", True, [], [])
-    assert "RAMADAN J.A.R.V.I.S." in s and "model değişse de adın JARVIS" in s and "tahmin etme" in s
+    assert "MERIS" in s and "model değişse de adın MERIS" in s and "tahmin etme" in s
 
 
 def test_active_model_endpoint(admin_headers):

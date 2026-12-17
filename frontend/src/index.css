@@ -510,7 +510,7 @@ select.ops-input option { background: #0c1322; }
 @media (max-width: 900px) { .holo-dock { top: 72px; bottom: auto; } .mood-indicator { left: 14px; } }
 @media (prefers-reduced-motion: reduce) { .mood-bars i, .boot-ring { animation: none !important; } }
 
-/* Single fixed screen (JARVIS main screen only — scoped to .holo-root, /panel is unaffected): no page scroll,
+/* Single fixed screen (MERIS main screen only — scoped to .holo-root, /panel is unaffected): no page scroll,
    in a normal tab, inside the Emergent preview frame and on phones (dvh follows the mobile address bar). */
 .holo-root { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
 .holo-root .holo-zones, .holo-root .zone-core { height: 100%; }
@@ -533,3 +533,10 @@ select.ops-input option { background: #0c1322; }
   .holo-gear-label { font-size: 8px; letter-spacing: .2em; }
 }
 @media (prefers-reduced-motion: reduce) { .holo-gear { animation: none; } }
+
+/* Idle/hidden window: pause continuous animations (see lib/activity.ts). */
+:root[data-idle="1"] *,
+:root[data-idle="1"] *::before,
+:root[data-idle="1"] *::after {
+  animation-play-state: paused !important;
+}

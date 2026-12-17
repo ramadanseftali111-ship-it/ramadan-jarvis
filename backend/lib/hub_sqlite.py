@@ -313,7 +313,12 @@ class HubSQLiteRepository:
                 "WHERE id=? AND status='queued' RETURNING *",
                 (self._dt(now), agent_id, row["id"]),
             ).fetchone()
-        return self._json_row(row, ("input", "result")) if row else None
+        if row is None:
+            return None
+        task = self._json_row(row, ("input", "result"))
+        if task.get("started_at"):
+            task["started_at"] = datetime.fromisoformat(task["started_at"])
+        return task
 
     def update_desktop_progress(self, task_id: str, agent_id: str, progress: int, note: str) -> bool:
         with self.runtime.immediate_transaction() as connection:
@@ -326,7 +331,15 @@ class HubSQLiteRepository:
     def get_desktop_task(self, task_id: str, agent_id: str) -> dict | None:
         with self.runtime.connect() as connection:
             row = connection.execute("SELECT * FROM hub_tasks WHERE id=? AND desktop_agent_id=? AND status='running'", (task_id, agent_id)).fetchone()
-        return self._json_row(row, ("input", "result")) if row else None
+        if not row:
+            return None
+        task = self._json_row(row, ("input", "result"))
+        if task.get("started_at"):
+            try:
+                task["started_at"] = datetime.fromisoformat(task["started_at"])
+            except ValueError:
+                pass
+        return task
 
     def update_hub_agent(self, slug: str, values: dict) -> bool:
         allowed = {"enabled", "state", "instructions", "permissions", "stats", "schedule", "schedule.every_minutes", "schedule.ops", "schedule.enabled", "schedule.next_run_at"}

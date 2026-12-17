@@ -69,7 +69,10 @@ async def register_agent(body: AgentRegister, request: Request, x_enrollment_key
     token = secrets.token_urlsafe(32)
     agent = Agent(**body.model_dump())
     sqlite_agents = AgentsSQLiteRepository(get_auth_repository().runtime)
-    sqlite_agents.create_agent({**agent.model_dump(), "token_hash": _hash(token), "enrollment_id": enrollment["id"]})
+    from lib.agent_tokens import new_token_expiry
+
+    sqlite_agents.create_agent({**agent.model_dump(), "token_hash": _hash(token), "enrollment_id": enrollment["id"],
+                                "expires_at": new_token_expiry()})
     sqlite_agents.bind_agent(enrollment["id"], agent.id)
     await record(actor=f"agent:{agent.name}", event="agent.registered", entity_type="agent", entity_id=agent.id,
                  summary=f"Windows ajanı kaydedildi: {agent.name} ({agent.hostname})",
@@ -119,7 +122,9 @@ async def rotate_agent_token(agent_id: str, admin: dict = Depends(require_admin)
     if doc.get("revoked"):
         raise HTTPException(status_code=409, detail="İptal edilmiş ajanın anahtarı yenilenemez; yeni kayıt kodu oluşturun")
     token = secrets.token_urlsafe(32)
-    AgentsSQLiteRepository(get_auth_repository().runtime).rotate_token(agent_id, _hash(token))
+    from lib.agent_tokens import new_token_expiry
+
+    AgentsSQLiteRepository(get_auth_repository().runtime).rotate_token(agent_id, _hash(token), new_token_expiry())
     await record(actor=admin["username"], event="agent.token_rotated", entity_type="agent", entity_id=agent_id,
                  summary=f"Ajan anahtarı yenilendi: {doc['name']}")
     return AgentTokenRotated(agent_id=agent_id, agent_token=token)

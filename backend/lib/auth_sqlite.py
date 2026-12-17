@@ -235,6 +235,23 @@ class AuthSQLiteRepository:
                 connection.execute("DELETE FROM sessions WHERE user_id=?", (user_id,))
             return True
 
+    def set_role(self, user_id: str, role: str) -> bool:
+        """Change a role; refuses to demote the last enabled admin."""
+        if role not in ("admin", "operator"):
+            raise ValueError("invalid role")
+        with self.runtime.immediate_transaction() as connection:
+            row = connection.execute("SELECT role FROM users WHERE id=?", (user_id,)).fetchone()
+            if row is None:
+                return False
+            if row["role"] == "admin" and role != "admin":
+                remaining = connection.execute(
+                    "SELECT count(*) FROM users WHERE role='admin' AND disabled=0 AND id<>?", (user_id,)
+                ).fetchone()[0]
+                if remaining == 0:
+                    raise ValueError("last admin")
+            cursor = connection.execute("UPDATE users SET role=? WHERE id=?", (role, user_id))
+            return cursor.rowcount == 1
+
     def create_session(
         self,
         *,

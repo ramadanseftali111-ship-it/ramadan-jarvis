@@ -11,5 +11,5 @@ window.jarvisBootFailed = function (error) {
 // Log version and startup time for diagnostics
 window.jarvisBootStart = function (version) {
   const now = new Date().toISOString();
-  console.log(`[${now}] J.A.R.V.I.S. ${version} starting...`);
+  console.log(`[${now}] MERIS ${version} starting...`);
 };

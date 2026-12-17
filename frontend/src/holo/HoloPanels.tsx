@@ -95,7 +95,7 @@ function ConversationBody() {
       <div className="hp-list hp-chat" data-testid="hp-conversation-list">
         {messages.length === 0 ? <Empty text="Henüz konuşma yok." testId="hp-conversation-empty" /> : messages.slice(-30).map((m) => (
           <div key={m.id} className={`chat-msg chat-${m.from}`} data-testid={`hp-chat-${m.from}`}>
-            <span className="chat-who">{m.from === "user" ? "SEN" : "JARVIS"} · {new Date(m.at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}</span>
+            <span className="chat-who">{m.from === "user" ? "SEN" : "MERIS"} · {new Date(m.at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}</span>
             <p>{m.text}</p>
           </div>
         ))}
@@ -131,7 +131,7 @@ function AdminBody({ onOpenPanel }: PanelBodyProps) {
           </button>
         ))}
       </div>
-      <div className="hp-foot">Bir kutuya dokun ya da söyle: JARVIS ilgili paneli açar.</div>
+      <div className="hp-foot">Bir kutuya dokun ya da söyle: MERIS ilgili paneli açar.</div>
     </>
   );
 }

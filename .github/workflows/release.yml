@@ -1,0 +1,294 @@
+name: Release Build & Publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g., v0.4.0)'
+        required: true
+        type: string
+      draft:
+        description: 'Create as DRAFT (not published yet)?'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  
+jobs:
+  validate-version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.validate.outputs.version }}
+      is_valid: ${{ steps.validate.outputs.is_valid }}
+    steps:
+      - name: Validate version format
+        id: validate
+        run: |
+          version="${{ inputs.version }}"
+          # Remove 'v' prefix if present
+          version=${version#v}
+          
+          # Validate semantic versioning (MAJOR.MINOR.PATCH)
+          if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "❌ Invalid version format: $version"
+            echo "Expected format: v0.4.0 or 0.4.0"
+            echo "is_valid=false" >> $GITHUB_OUTPUT
+            exit 1
+          fi
+          
+          echo "✅ Version valid: $version"
+          echo "version=$version" >> $GITHUB_OUTPUT
+          echo "is_valid=true" >> $GITHUB_OUTPUT
+
+  build-windows:
+    needs: validate-version
+    runs-on: windows-2022
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set release version in configs
+        run: |
+          $version = "${{ needs.validate-version.outputs.version }}"
+          $confPath = "desktop/src-tauri/tauri.conf.json"
+          $cargoPath = "desktop/src-tauri/Cargo.toml"
+
+          # Targeted text replace only. A ConvertFrom-Json/ConvertTo-Json round-trip
+          # corrupts nested objects because ConvertTo-Json defaults to depth 2.
+          $conf = [System.IO.File]::ReadAllText($confPath)
+          $conf = $conf -replace '"version":\s*"[^"]*"', ('"version": "' + $version + '"')
+          [System.IO.File]::WriteAllText($confPath, $conf, (New-Object System.Text.UTF8Encoding($false)))
+
+          # Only the [package] version line (dependencies have their version inside braces).
+          $cargo = [System.IO.File]::ReadAllText($cargoPath)
+          $cargo = $cargo -replace '(?m)^version = "[^"]*"', ('version = "' + $version + '"')
+          [System.IO.File]::WriteAllText($cargoPath, $cargo, (New-Object System.Text.UTF8Encoding($false)))
+
+          if (-not (Select-String -Path $confPath -Pattern ('"version": "' + [regex]::Escape($version) + '"') -Quiet)) { throw 'tauri.conf.json version not updated' }
+          if (-not (Select-String -Path $cargoPath -Pattern ('^version = "' + [regex]::Escape($version) + '"') -Quiet)) { throw 'Cargo.toml version not updated' }
+          Write-Host "✅ Updated version to $version"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Prepare Corepack and Yarn
+        run: |
+          corepack enable
+          corepack prepare yarn@4.0.2 --activate
+
+      - name: Build frontend, Python core and NSIS setup
+        env:
+          # Updater signing key comes only from GitHub Actions Secrets.
+          # Never echo/print these values; the CLI reads them directly.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          ./desktop/scripts/build-windows.ps1
+
+      - name: Prepare release artifacts
+        run: |
+          $config = Get-Content -Raw 'desktop/src-tauri/tauri.conf.json' | ConvertFrom-Json
+          $version = $config.version
+          $productName = $config.productName -replace ' ', '.'
+          $path = "desktop/src-tauri/target/release/bundle/nsis/$($config.productName)_$($config.version)_x64-setup.exe"
+          $installer = Get-Item -LiteralPath $path
+          
+          if ($installer.Length -le 0) { throw 'Installer is empty.' }
+          
+          New-Item -ItemType Directory -Force release-artifacts | Out-Null
+          
+          # Copy Setup.exe
+          $setupName = "$productName`_$version`_x64-setup.exe"
+          $setupPath = Join-Path 'release-artifacts' $setupName
+          Copy-Item -LiteralPath $installer.FullName -Destination $setupPath
+          
+          # Calculate checksums
+          $sha256 = (Get-FileHash -LiteralPath $setupPath -Algorithm SHA256).Hash
+          $sha256sum = "$sha256  $setupName"
+          
+          # Save checksum
+          Set-Content -Path 'release-artifacts/SHA256_CHECKSUMS.txt' -Value $sha256sum -Encoding ascii
+          
+          # Save metadata
+          $metadata = @{
+            version = $version
+            installer = $setupName
+            size_mb = [math]::Round($installer.Length / 1MB, 1)
+            sha256 = $sha256
+            created = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'
+          } | ConvertTo-Json
+          
+          Set-Content -Path 'release-artifacts/metadata.json' -Value $metadata
+
+      - name: Prepare updater artifacts and latest.json
+        run: |
+          $config = Get-Content -Raw 'desktop/src-tauri/tauri.conf.json' | ConvertFrom-Json
+          $version = $config.version
+          $installer = Get-ChildItem 'desktop/src-tauri/target/release/bundle/nsis' -Filter '*-setup.exe' | Select-Object -First 1
+          if (-not $installer) { throw 'NSIS installer not found.' }
+          # Tauri v2 default: the updater artifact is the installer itself, signed into <installer>.sig
+          $sigPath = "$($installer.FullName).sig"
+          if (-not (Test-Path $sigPath)) { throw 'Updater signature (.sig) not found - createUpdaterArtifacts must be enabled and the signing key set.' }
+          Copy-Item $sigPath 'release-artifacts'
+          $sig = (Get-Content $sigPath -Raw).Trim()
+          # Asset is renamed to dots when uploaded (see "Prepare release artifacts"), keep the URL in sync.
+          $assetName = $installer.Name -replace ' ', '.'
+          $assetUrl = "https://github.com/${{ github.repository }}/releases/download/v$version/$assetName"
+          $entry = @{ signature = $sig; url = $assetUrl }
+          $latest = @{
+            version   = $version
+            notes     = "MERIS v$version"
+            pub_date  = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+            platforms = @{ 'windows-x86_64' = $entry; 'windows-x86_64-nsis' = $entry }
+          }
+          $latest | ConvertTo-Json -Depth 6 | Set-Content 'release-artifacts/latest.json' -Encoding utf8
+          Write-Host "latest.json prepared for $version (signature length $($sig.Length), url $assetUrl)"
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-build-${{ needs.validate-version.outputs.version }}
+          path: |
+            release-artifacts/*.exe
+            release-artifacts/*.sig
+            release-artifacts/latest.json
+            release-artifacts/SHA256_CHECKSUMS.txt
+            release-artifacts/metadata.json
+          if-no-files-found: error
+
+  create-release:
+    needs: [validate-version, build-windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release-build-${{ needs.validate-version.outputs.version }}
+          path: release-artifacts
+
+      - name: Prepare release notes
+        id: notes
+        run: |
+          version="${{ needs.validate-version.outputs.version }}"
+          
+          # Read metadata
+          metadata=$(cat release-artifacts/metadata.json)
+          size_mb=$(echo "$metadata" | jq -r '.size_mb')
+          sha256=$(echo "$metadata" | jq -r '.sha256')
+          
+          # Create release notes
+          notes=$(cat <<- EOF
+            ## MERIS v${version}
+            
+            ### 📥 İndirme & Kurulum
+            
+            **Setup.exe** (Önerilen)
+            - Size: ${size_mb} MB
+            - Automated installation
+            - Desktop shortcut created
+            - Per-user install (no admin needed)
+            
+            **Verification**
+            \`\`\`
+            SHA-256: ${sha256}
+            \`\`\`
+            
+            Verify in PowerShell:
+            \`\`\`powershell
+            certutil -hashfile Setup.exe SHA256
+            \`\`\`
+            
+            ### 💾 Veri Koruma
+            Existing data, settings, and database are preserved during update.
+            
+            ### 🔗 More Information
+            - [GitHub Repository](https://github.com/ramadanseftali111-ship-it/ramadan-jarvis)
+            - [Issues & Discussions](https://github.com/ramadanseftali111-ship-it/ramadan-jarvis/issues)
+          EOF
+          )
+          
+          # Save to file (GitHub Actions multiline output)
+          echo "RELEASE_NOTES<<RELEASE_NOTES_EOF" >> $GITHUB_ENV
+          echo "$notes" >> $GITHUB_ENV
+          echo "RELEASE_NOTES_EOF" >> $GITHUB_ENV
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="${{ needs.validate-version.outputs.version }}"
+          tag="v${version}"
+          draft_flag=""
+          
+          if [ "${{ inputs.draft }}" == "true" ]; then
+            draft_flag="--draft"
+          fi
+          
+          # Find Setup.exe
+          installer=$(find release-artifacts -name "*-setup.exe" -type f | head -1)
+          
+          if [ -z "$installer" ] || [ ! -f "$installer" ]; then
+            echo "❌ Installer not found"
+            exit 1
+          fi
+          
+          echo "📦 Creating release $tag"
+          echo "   Installer: $(basename $installer)"
+          
+          # Create release
+          gh release create "$tag" \
+            --title "MERIS v${version}" \
+            --notes "${{ env.RELEASE_NOTES }}" \
+            $draft_flag \
+            "$installer" \
+            "release-artifacts/SHA256_CHECKSUMS.txt" \
+            release-artifacts/latest.json \
+            release-artifacts/*.sig
+          
+          if [ "${{ inputs.draft }}" == "true" ]; then
+            echo "✅ DRAFT release created: $tag"
+            echo "   Status: Review needed before publishing"
+            echo "   URL: https://github.com/${{ github.repository }}/releases/tag/$tag"
+          else
+            echo "✅ Release published: $tag"
+            echo "   URL: https://github.com/${{ github.repository }}/releases/tag/$tag"
+          fi
+
+  notify:
+    needs: [validate-version, create-release]
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Release summary
+        run: |
+          echo "🎉 Release Build Summary"
+          echo "========================="
+          echo "Version: v${{ needs.validate-version.outputs.version }}"
+          echo "Status: ${{ job.status }}"
+          echo "Draft: ${{ inputs.draft }}"
+          echo ""
+          echo "📌 Next: Review and publish release on GitHub"

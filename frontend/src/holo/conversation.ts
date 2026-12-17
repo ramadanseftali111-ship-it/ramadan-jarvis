@@ -1,4 +1,4 @@
-// Session-only conversation log (user ↔ JARVIS). Kept in memory, cleared on sign-out; no AI involved yet.
+// Session-only conversation log (user ↔ MERIS). Kept in memory, cleared on sign-out; no AI involved yet.
 import { useSyncExternalStore } from "react";
 
 export interface ChatMessage { id: string; from: "user" | "jarvis"; text: string; at: number }

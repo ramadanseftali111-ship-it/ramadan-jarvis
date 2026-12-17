@@ -2,9 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Check, CirclePlay, ListTodo, Plus, X } from "lucide-react";
 import { apiGet, apiPatch, apiPost } from "@/lib/api";
+import { isAdmin, useSession } from "@/lib/auth";
 import { PRIORITY_LABEL, TASK_STATUS_LABEL, formatDateTime, opsKeys, useOpsMutation } from "@/lib/ops";
 import type { Task, TaskCreate, TaskPriority, TaskStatus } from "@/lib/ops";
 import { OpsEmpty, OpsError, OpsField, OpsHead, Tag } from "@/components/ops/shared";
+import LiveUsage from "@/components/ops/LiveUsage";
 import type { Tone } from "@/components/ops/shared";
 
 const EMPTY_FORM: TaskCreate = { title: "", description: "", priority: "medium" };
@@ -16,6 +18,11 @@ export default function TasksPanel() {
   const [form, setForm] = useState<TaskCreate>(EMPTY_FORM);
   const [filter, setFilter] = useState<TaskStatus | "all">("all");
   const tasks = useQuery({ queryKey: opsKeys.tasks, queryFn: () => apiGet<Task[]>("/tasks") });
+  const session = useSession();
+  const admin = isAdmin(session.data);
+  // Automation tasks have no owner; only admins can read them (GET /tasks/system) and they never
+  // appear in the personal list above.
+  const systemTasks = useQuery({ queryKey: [...opsKeys.tasks, "system"], queryFn: () => apiGet<Task[]>("/tasks/system"), enabled: admin });
   const create = useOpsMutation((body: TaskCreate) => apiPost<Task>("/tasks", body), "Görev veritabanına kaydedildi", () => setForm(EMPTY_FORM));
   const update = useOpsMutation(
     ({ id, status }: { id: string; status: TaskStatus }) => apiPatch<Task>(`/tasks/${id}/status`, { status }),
@@ -28,7 +35,7 @@ export default function TasksPanel() {
 
   return (
     <div className="report-page" data-testid="tasks-page">
-      <OpsHead eyebrow="OPERASYON / GÖREVLER · CANLI VERİ" title="Görev kuyruğu" description="Görevler MongoDB'de kalıcı olarak saklanır; her oluşturma ve durum değişikliği denetim kaydına yazılır." aside={<Tag tone="green" testId="tasks-total-tag"><ListTodo size={12} /> {list.length} GÖREV</Tag>} />
+      <OpsHead eyebrow="OPERASYON / GÖREVLER · CANLI VERİ" title="Görev kuyruğu" description="Görevler MongoDB'de kalıcı olarak saklanır; her oluşturma ve durum değişikliği denetim kaydına yazılır." aside={<div className="flex items-center gap-3"><LiveUsage /><Tag tone="green" testId="tasks-total-tag"><ListTodo size={12} /> {list.length} GÖREV</Tag></div>} />
       <form
         className="hud-card ops-form"
         data-testid="task-create-form"
@@ -77,6 +84,30 @@ export default function TasksPanel() {
           </div>
         ))}
       </div>
+
+      {admin && (
+        <div className="hud-card mt-6 p-4" data-testid="system-tasks">
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <Tag tone="amber" testId="system-tasks-tag">SİSTEM</Tag>
+            <span className="text-[11px] text-slate-500">Otomasyonların oluşturduğu, hiçbir kullanıcıya ait olmayan görevler - yalnızca yönetici görür, salt okunur.</span>
+          </div>
+          {systemTasks.isLoading ? <div className="ops-skeleton" /> : (systemTasks.data ?? []).length === 0 ? (
+            <p className="text-[12px] text-slate-500" data-testid="system-tasks-empty">Sistem görevi yok.</p>
+          ) : (
+            (systemTasks.data ?? []).map((task) => (
+              <div className="ops-row" key={task.id} data-testid={`system-task-${task.id}`}>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="ops-row-title">{task.title}</span>
+                    <Tag tone={STATUS_TONE[task.status]}>{TASK_STATUS_LABEL[task.status]}</Tag>
+                  </div>
+                  <div className="ops-row-meta mono">OLUŞTURULDU {formatDateTime(task.created_at)}</div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
     </div>
   );
 }

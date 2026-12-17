@@ -46,7 +46,7 @@ export function IntegrationsSection({ bundle, onJump }: { bundle: SettingsBundle
           <div className="sc-actions"><button className="sc-btn sc-btn-ghost" onClick={() => onJump("api")} data-testid="integrations-go-api-button">API Yönetimi'ne git</button></div>
         </Card>
         <Card title="Uygulama bağlantıları (eklenti kayıt defteri)" wide testId="integrations-plugins-card">
-          <Notice>Kayıtlı entegrasyonlar JARVIS'in yetenek listesine eklenir ve ajanlara atanabilir. Gerçek üçüncü taraf bağlantısı henüz yapılmadığı için hepsi “BAĞLI DEĞİL” görünür. Yetenek eklemek için <Link to="/panel">eski paneli</Link> kullanabilirsiniz.</Notice>
+          <Notice>Kayıtlı entegrasyonlar MERIS'in yetenek listesine eklenir ve ajanlara atanabilir. Gerçek üçüncü taraf bağlantısı henüz yapılmadığı için hepsi “BAĞLI DEĞİL” görünür. Yetenek eklemek için <Link to="/panel">eski paneli</Link> kullanabilirsiniz.</Notice>
           {plugins.isPending && <Empty>Yükleniyor…</Empty>}
           {!plugins.isPending && list.length === 0 && <Empty testId="integrations-plugins-empty">Henüz entegrasyon kaydı yok.</Empty>}
           {list.map((p) => (

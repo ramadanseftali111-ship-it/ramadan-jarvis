@@ -97,7 +97,7 @@ export default function AutomationSection() {
   const history = runs.isError ? [] : runs.data ?? [];
   return (
     <>
-      <SectionHead code="N" title="Otomasyon" desc="Tekrarlanan görevler: zamanı geldiğinde JARVIS görev listenize otomatik olarak yeni görev ekler." />
+      <SectionHead code="N" title="Otomasyon" desc="Tekrarlanan görevler: zamanı geldiğinde MERIS görev listenize otomatik olarak yeni görev ekler." />
       <Notice testId="automation-scheduler-notice">Zamanlayıcı aktif: planlar yayındaki uygulamada 15 dakikada bir, uygulama açıkken ise birkaç saniye içinde kontrol edilir. Bu yüzden bir görev planlanan saatten en fazla 15 dakika sonra eklenebilir.</Notice>
       <div className="sc-stats">
         <Stat label="Otomasyon" value={items.length} testId="automation-stat-total" />

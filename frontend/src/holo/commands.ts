@@ -181,7 +181,7 @@ export function parseCommand(raw: string, today?: string): CommandResult {
   // operations counters live in the existing System Status panel; the archive/report panel is not built yet (honest reply)
   if (/rapor|fizibilite|mimari|arşiv|yol harita/.test(text)) return { kind: "say", gesture: "explain-right", reply: "Arşiv ve rapor paneli henüz hazır değil; sonraki arayüz geliştirmesinde komutla açılacak." };
   if (/operasyon|sayaç|derinlik/.test(text)) return { kind: "open", panel: "system", reply: "Operasyon sayaçlarını Sistem Durumu panelinde gösteriyorum." };
-  if (/kimsin|nesin|kendini tanıt/.test(text)) return { kind: "say", gesture: "explain-right", reply: "Ben RAMADAN J.A.R.V.I.S. Görevleri, onayları, eklentileri ve güvenliği yönetiyorum. Yapay zekâ modeli ve bilgisayar kontrolü henüz bağlı değil." };
+  if (/kimsin|nesin|kendini tanıt/.test(text)) return { kind: "say", gesture: "explain-right", reply: "Ben MERIS. Görevleri, onayları, eklentileri ve güvenliği yönetiyorum. Yapay zekâ modeli ve bilgisayar kontrolü henüz bağlı değil." };
   if (/demo|konuş|test/.test(text)) return { kind: "say", gesture: "open", reply: "Bu bir konuşma demosudur. Dudaklarım Türkçe hecelere göre hareket ediyor; ellerim ise anlatımı destekliyor. Gerçek ses bağlandığında aynı altyapı senkron çalışacak." };
   for (const [panel, re] of PANEL_WORDS) if (re.test(text)) return { kind: "open", panel, reply: PANEL_LINES[panel] };
   return { kind: "unknown", reply: "Bu komutu henüz anlayamıyorum. Yapay zekâ modeli bu aşamada bağlı değil; önerilen komutlardan birini deneyebilirsin." };

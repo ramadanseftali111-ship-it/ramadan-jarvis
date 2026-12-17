@@ -42,7 +42,7 @@ def next_run(a: Automation, after: datetime) -> datetime | None:
 async def create_task_for(a: Automation, trigger: str) -> AutomationRun:
     try:
         task = Task(title=a.task_title, description=a.task_description, priority=a.task_priority)
-        TasksSQLiteRepository(get_auth_repository().runtime).create(task.model_dump(mode="json"))
+        TasksSQLiteRepository(get_auth_repository().runtime).create({**task.model_dump(mode="json"), "user_id": None})
         await record(actor="otomasyon", event="task.created", entity_type="task", entity_id=task.id,
                      summary=f"Görev oluşturuldu (otomasyon: {a.title}): {task.title}",
                      details={"automation_id": a.id, "priority": task.priority})

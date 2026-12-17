@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "RAMADAN JARVIS",
-  "mainBinaryName": "ramadan-jarvis",
+  "productName": "MERIS",
+  "mainBinaryName": "meris",
   "version": "0.3.0",
   "identifier": "com.ramadan.jarvis",
   "build": {
@@ -13,12 +13,20 @@
       "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'"
     }
   },
+  "plugins": {
+    "updater": {
+      "endpoints": ["https://github.com/ramadanseftali111-ship-it/ramadan-jarvis/releases/latest/download/latest.json"],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEI0ODU1Njc5MzFFQjkzNDgKUldSSWsrc3hlVmFGdFB5bElYc2hiVE9wV05MZ2xJNENoNFRJcFFrQml6Rmo1cnEwMEtTUVRXZ2kK",
+      "windows": { "installMode": "passive" }
+    }
+  },
   "bundle": {
     "active": true,
+    "createUpdaterArtifacts": true,
     "targets": ["nsis"],
-    "publisher": "Ramadan",
+    "publisher": "MERIS",
     "category": "Productivity",
-    "shortDescription": "RAMADAN J.A.R.V.I.S. kişisel yapay zekâ asistanı",
+    "shortDescription": "MERIS kişisel yapay zekâ asistanı",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png", "icons/icon.ico"],
     "resources": {
       "../build/core/": "core/",
@@ -28,7 +36,8 @@
       "webviewInstallMode": { "type": "downloadBootstrapper" },
       "nsis": {
         "installMode": "currentUser",
-        "languages": ["Turkish", "English"]
+        "languages": ["Turkish", "English"],
+        "installerHooks": "installer-hooks.nsh"
       }
     }
   }

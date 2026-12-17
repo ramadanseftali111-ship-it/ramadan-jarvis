@@ -75,3 +75,94 @@ class AgentsPluginsSQLiteRepositoryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HubOnlineListTests(unittest.TestCase):
+    """Regression: the online list must use the maintained heartbeat column (not the dead poll column)."""
+
+    def setUp(self) -> None:
+        import tempfile
+
+        from lib.agents_sqlite import AgentsSQLiteRepository
+        from lib.sqlite_runtime import SQLiteRuntime
+        from lib.sqlite_schema import apply_schema
+
+        self.tempdir = tempfile.TemporaryDirectory()
+        self.runtime = SQLiteRuntime(Path(self.tempdir.name) / "online.sqlite3")
+        apply_schema(self.runtime)
+        self.repo = AgentsSQLiteRepository(self.runtime)
+        from datetime import datetime, timedelta, timezone
+
+        self.now = datetime.now(timezone.utc)
+        self.cutoff = self.now - timedelta(seconds=90)
+
+    def tearDown(self) -> None:
+        self.tempdir.cleanup()
+
+    def _insert(self, agent_id: str, heartbeat, revoked: int = 0) -> None:
+        import sqlite3
+
+        connection = sqlite3.connect(self.runtime.database_path)
+        try:
+            info = connection.execute("PRAGMA table_info(agents)").fetchall()
+            values = {}
+            for _, name, ctype, *_ in info:
+                values[name] = 0 if "INT" in (ctype or "").upper() else "x"
+            values.update({"id": agent_id, "token_hash": "h" * 64, "revoked": revoked,
+                           "last_heartbeat_at": heartbeat.isoformat(timespec="seconds"),
+                           "hub_last_poll_at": None})
+            connection.execute(f"INSERT INTO agents({','.join(values)}) VALUES({','.join('?' for _ in values)})",
+                               list(values.values()))
+            connection.commit()
+        finally:
+            connection.close()
+
+    def test_fresh_heartbeat_is_online(self) -> None:
+        self._insert("fresh", self.now)
+        self.assertIn("fresh", {a["id"] for a in self.repo.list_hub_online(self.cutoff)})
+
+    def test_stale_heartbeat_is_offline_until_refreshed(self) -> None:
+        from datetime import timedelta
+
+        self._insert("stale", self.now - timedelta(minutes=10))
+        self.assertNotIn("stale", {a["id"] for a in self.repo.list_hub_online(self.cutoff)})
+        self.repo.heartbeat("stale", self.now.isoformat(timespec="seconds"), None)
+        self.assertIn("stale", {a["id"] for a in self.repo.list_hub_online(self.cutoff)})
+
+    def test_revoked_agent_is_hidden(self) -> None:
+        self._insert("revoked", self.now, revoked=1)
+        self.assertNotIn("revoked", {a["id"] for a in self.repo.list_hub_online(self.cutoff)})
+
+
+class ConnStateTests(unittest.IsolatedAsyncioTestCase):
+    async def test_windows_pc_connected_after_heartbeat(self) -> None:
+        import os
+        import sqlite3
+        import tempfile
+        from datetime import datetime, timezone
+        from unittest.mock import patch
+
+        from lib.auth_store import get_auth_repository
+        from lib.hub import engine
+
+        with tempfile.TemporaryDirectory() as directory, \
+                patch.dict(os.environ, {"JARVIS_SQLITE_PATH": str(Path(directory) / "conn.sqlite3")}):
+            get_auth_repository.cache_clear()
+            runtime = get_auth_repository().runtime
+            now = datetime.now(timezone.utc)
+            connection = sqlite3.connect(runtime.database_path)
+            try:
+                info = connection.execute("PRAGMA table_info(agents)").fetchall()
+                values = {}
+                for _, name, ctype, *_ in info:
+                    values[name] = 0 if "INT" in (ctype or "").upper() else "x"
+                values.update({"id": "online-agent", "token_hash": "h" * 64, "revoked": 0,
+                               "last_heartbeat_at": now.isoformat(timespec="seconds"), "hub_last_poll_at": None})
+                connection.execute(f"INSERT INTO agents({','.join(values)}) VALUES({','.join('?' for _ in values)})",
+                                   list(values.values()))
+                connection.commit()
+            finally:
+                connection.close()
+            status, note = await engine.conn_state("windows_pc")
+            get_auth_repository.cache_clear()
+        self.assertEqual(status, "connected", note)

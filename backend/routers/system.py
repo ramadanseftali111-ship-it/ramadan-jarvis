@@ -10,7 +10,7 @@ from lib.tasks_sqlite import TasksSQLiteRepository
 from lib.automation import run_due_safely
 from lib.dates import today_iso
 from models.core import ExternalService, SystemStatus, utcnow
-from lib.security import require_user
+from lib.security import require_admin, require_user
 from routers.agents import online_cutoff
 from routers.chat import resolve_default
 
@@ -50,9 +50,9 @@ async def system_status(user: dict = Depends(require_user)) -> SystemStatus:
         server_time=utcnow(),
         today=today_iso(),
         database=database,
-        tasks_total=tasks.count(),
-        tasks_open=tasks.count(("todo", "in_progress")),
-        tasks_done=tasks.count(("done",)),
+        tasks_total=tasks.count(user["id"]),
+        tasks_open=tasks.count(user["id"], ("todo", "in_progress")),
+        tasks_done=tasks.count(user["id"], ("done",)),
         agents_total=agents.count(),
         agents_online=agents.count_online(online_cutoff()),
         actions_pending=ActionsSQLiteRepository(runtime).count_pending(utcnow()),
@@ -63,3 +63,23 @@ async def system_status(user: dict = Depends(require_user)) -> SystemStatus:
         computer_control_enabled=False,
         external_services=await _services(user),
     )
+
+
+@router.get("/backups")
+async def list_server_backups(_: dict = Depends(require_admin)) -> list[dict]:
+    """Database backups kept on this server (newest first)."""
+    from lib.backup import list_backups
+
+    return list_backups(get_auth_repository().runtime)
+
+
+@router.post("/backups", status_code=201)
+async def create_server_backup(_: dict = Depends(require_admin)) -> dict:
+    """Takes an integrity-checked database backup right now. Restoring is offline-only
+    (scripts/restore_backup.py) so the live database is never overwritten under a running server."""
+    from fastapi.concurrency import run_in_threadpool
+
+    from lib.backup import create_backup
+
+    path = await run_in_threadpool(create_backup, get_auth_repository().runtime)
+    return {"name": path.name}

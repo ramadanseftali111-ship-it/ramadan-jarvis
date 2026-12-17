@@ -14,8 +14,6 @@ import secrets
 from datetime import timedelta
 from urllib.parse import urlparse
 
-from argon2 import PasswordHasher
-from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 from fastapi import Depends, HTTPException, Request
 
 from lib.audit import current_actor, record
@@ -30,8 +28,26 @@ MAX_USER_FAILURES = 5  # per username within the window → temporary lock
 MAX_IP_FAILURES = 20
 FAILURE_WINDOW = timedelta(minutes=15)
 
-_hasher = PasswordHasher(time_cost=3, memory_cost=65536, parallelism=4)
-_DUMMY_HASH = _hasher.hash(secrets.token_urlsafe(16))  # equalises timing for unknown usernames
+_hasher = None
+_DUMMY_HASH: str | None = None
+
+
+def _get_hasher():
+    """Argon2id hasher, created on first use so startup does not pay for it."""
+    global _hasher
+    if _hasher is None:
+        from argon2 import PasswordHasher
+
+        _hasher = PasswordHasher(time_cost=3, memory_cost=65536, parallelism=4)
+    return _hasher
+
+
+def _dummy_hash() -> str:
+    """Equalises timing for unknown usernames; computed on first login, not at startup."""
+    global _DUMMY_HASH
+    if _DUMMY_HASH is None:
+        _DUMMY_HASH = _get_hasher().hash(secrets.token_urlsafe(16))
+    return _DUMMY_HASH
 
 
 def idle_minutes() -> int:
@@ -47,14 +63,18 @@ def sha256(value: str) -> str:
 
 
 def hash_password(password: str) -> str:
-    return _hasher.hash(password)
+    return _get_hasher().hash(password)
 
 
 def verify_password(stored_hash: str | None, password: str) -> bool:
     try:
-        return _hasher.verify(stored_hash or _DUMMY_HASH, password) and stored_hash is not None
-    except (VerifyMismatchError, VerificationError, InvalidHashError):
-        return False
+        return _get_hasher().verify(stored_hash or _dummy_hash(), password) and stored_hash is not None
+    except Exception as exc:
+        from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
+
+        if isinstance(exc, (VerifyMismatchError, VerificationError, InvalidHashError)):
+            return False
+        raise
 
 
 def client_ip(request: Request) -> str:

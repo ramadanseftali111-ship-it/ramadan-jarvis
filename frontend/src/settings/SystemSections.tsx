@@ -50,7 +50,7 @@ export function ToolsSection({ bundle }: { bundle: SettingsBundle }) {
   const save = useSettingsMutation((b: InternetSettings) => apiPut<InternetSettings>("/settings/internet", b), "İnternet ayarları kaydedildi");
   const caps = useQuery({ queryKey: [...opsKeys.all, "capabilities"], queryFn: () => apiGet<CapabilityListing[]>("/capabilities"), retry: false });
   const rows: { key: keyof InternetSettings; label: string; hint: string }[] = [
-    { key: "internet_access", label: "İnternet erişimi", hint: "JARVIS'in internetten veri çekmesine izin" },
+    { key: "internet_access", label: "İnternet erişimi", hint: "MERIS'in internetten veri çekmesine izin" },
     { key: "web_research", label: "Web araştırması", hint: "Arama servisi (Tavily / Brave vb.) henüz bağlanmadı" },
     { key: "browser_link", label: "Tarayıcı bağlantısı", hint: "Otomatik tarayıcı (Playwright) henüz bağlanmadı" },
   ];
@@ -60,7 +60,7 @@ export function ToolsSection({ bundle }: { bundle: SettingsBundle }) {
       <ReadOnlyNotice show={!canEdit} />
       <div className="sc-grid">
         <Card title="İnternet erişimi" wide testId="tools-internet-card">
-          <Notice testId="tools-internet-notice">Bu anahtarlar izin tercihidir. Henüz bir arama servisi veya tarayıcı otomasyonu bağlı olmadığından durum “BAĞLANTI YOK” olarak gösterilir; izin açık olsa bile JARVIS internete çıkmaz.</Notice>
+          <Notice testId="tools-internet-notice">Bu anahtarlar izin tercihidir. Henüz bir arama servisi veya tarayıcı otomasyonu bağlı olmadığından durum “BAĞLANTI YOK” olarak gösterilir; izin açık olsa bile MERIS internete çıkmaz.</Notice>
           {rows.map((r) => (
             <Row key={r.key} label={r.label} hint={r.hint} testId={`tools-row-${r.key}`}>
               <div className="sc-inline">
@@ -93,7 +93,7 @@ export function ComputerSection({ bundle }: { bundle: SettingsBundle }) {
   const s = sys.isError ? undefined : sys.data;
   return (
     <>
-      <SectionHead code="M" title="Bilgisayar Kontrolü" desc="Windows bilgisayar bağlantısı ve JARVIS'in bilgisayarınızda yapabileceği işlem türleri." />
+      <SectionHead code="M" title="Bilgisayar Kontrolü" desc="Windows bilgisayar bağlantısı ve MERIS'in bilgisayarınızda yapabileceği işlem türleri." />
       <ReadOnlyNotice show={!canEdit} />
       <div className="sc-stats">
         <Stat label="Kayıtlı bilgisayar" value={s?.agents_total ?? "—"} testId="computer-stat-agents" />
@@ -134,7 +134,7 @@ export function SecuritySection({ bundle }: { bundle: SettingsBundle }) {
           <Row label="Güvenlik bildirimleri" hint="Yeni tehdit olaylarında ana ekranda bildirim">
             <Toggle checked={prefs.security_toasts} disabled={!canEdit} onChange={(v) => setPrefs((p) => ({ ...p, security_toasts: v }))} testId="security-toasts-switch" label="Güvenlik bildirimleri" />
           </Row>
-          <Row label="Robot uyarısı" hint="JARVIS 'dur' işaretiyle sesli uyarı verir">
+          <Row label="Robot uyarısı" hint="MERIS 'dur' işaretiyle sesli uyarı verir">
             <Toggle checked={prefs.robot_security_warning} disabled={!canEdit} onChange={(v) => setPrefs((p) => ({ ...p, robot_security_warning: v }))} testId="security-robot-warning-switch" label="Robot uyarısı" />
           </Row>
         </Card>

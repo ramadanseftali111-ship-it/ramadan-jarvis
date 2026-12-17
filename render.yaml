@@ -1,0 +1,29 @@
+﻿services:
+  - type: web
+    name: meris-staging
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/meta
+    autoDeploy: true
+    envVars:
+      - key: JARVIS_MODE
+        value: cloud
+      - key: JARVIS_TRUST_PROXY
+        value: "true"
+      - key: JARVIS_COOKIE_SECURE
+        value: "true"
+      - key: JARVIS_ALLOW_REGISTRATION
+        value: "false"
+      - key: JARVIS_SQLITE_PATH
+        value: /tmp/jarvis-staging.sqlite3
+      - key: CORS_ORIGINS
+        sync: false
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false

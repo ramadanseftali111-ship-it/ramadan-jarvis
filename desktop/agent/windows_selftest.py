@@ -207,7 +207,7 @@ def main() -> None:
     if not WIN and "--force" not in sys.argv:
         sys.exit("Bu öz-test Windows içindir. Betiği denemek için: python windows_selftest.py --force")
     a = load_agent()
-    print(f"JARVIS Windows ajanı öz-testi · ajan {a.VERSION} · {sys.platform}\n")
+    print(f"MERIS Windows ajanı öz-testi · ajan {a.VERSION} · {sys.platform}\n")
     path_tests(a)
     url_tests(a)
     out = HERE / "jarvis_selftest_result.json"
@@ -215,7 +215,7 @@ def main() -> None:
     counts = {s: sum(1 for r in RESULTS if r["status"] == s) for s in ("GEÇTİ", "KALDI", "ATLANDI", "BİLGİ")}
     print(f"\nÖzet: {counts}  →  {out}")
     if counts["KALDI"]:
-        print("UYARI: en az bir koruma aşıldı. jarvis_selftest_result.json dosyasını JARVIS'e iletin.")
+        print("UYARI: en az bir koruma aşıldı. jarvis_selftest_result.json dosyasını MERIS'e iletin.")
 
 
 if __name__ == "__main__":

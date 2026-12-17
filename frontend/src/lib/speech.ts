@@ -1,4 +1,4 @@
-// JARVIS speech pipeline (Ayarlar > Ses + Konuşma Sistemi).
+// MERIS speech pipeline (Ayarlar > Ses + Konuşma Sistemi).
 // openai engine: natural voices from POST /api/tts (Emergent key), sentence by sentence; with "kesintisiz" on, the next
 // sentence is fetched while the current one plays, so audio never gaps. browser engine: device voices with pitch.
 import { apiBlob } from "@/lib/api";
@@ -24,13 +24,13 @@ export function stopSpeech() {
 }
 
 /**
- * Screen spelling → spoken text. "J.A.R.V.I.S." would otherwise be split at every dot and read letter by letter;
- * all-caps names ("RAMADAN") are read as words. Acronyms of ≤3 letters (API, GPU) are left alone.
+ * Screen spelling → spoken text. "MERIS" is kept as a word;
+ * all-caps names are read as words. Acronyms of ≤3 letters (API, GPU) are left alone.
  */
 export function toSpeech(text: string): string {
   return text
-    // keep a real sentence end ("Ben J.A.R.V.I.S. Bana…" → "Ben Jarvis. Bana…"), drop it before a suffix ("J.A.R.V.I.S.'in")
-    .replace(/J\s*\.\s*A\s*\.\s*R\s*\.\s*V\s*\.\s*I\s*\.\s*S(\s*\.)?(['’]?)/giu, (_m, dot?: string, apos?: string) => (apos ? `Jarvis${apos}` : dot ? "Jarvis." : "Jarvis"))
+    // keep a real sentence end ("Ben MERIS. Bana…" stays natural), drop it before a suffix ("MERIS'in")
+    .replace(/J\s*\.\s*A\s*\.\s*R\s*\.\s*V\s*\.\s*I\s*\.\s*S(\s*\.)?(['’]?)/giu, (_m, dot?: string, apos?: string) => (apos ? `MERIS${apos}` : dot ? "MERIS." : "MERIS"))
     .replace(/\p{Lu}{4,}/gu, (w) => w.charAt(0) + w.slice(1).toLocaleLowerCase("tr-TR"))
     .replace(/\s{2,}/g, " ")
     .trim();

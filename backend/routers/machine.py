@@ -154,7 +154,15 @@ def _os_name() -> str:
     for line in _read("/etc/os-release").splitlines():
         if line.startswith("PRETTY_NAME="):
             return line.split("=", 1)[1].strip('"')
-    return f"{platform.system()} {platform.release()}"
+    name = f"{platform.system()} {platform.release()}"
+    if platform.system() == "Windows":
+        # platform.release() reports "10" on Windows 11 too; the build number is authoritative.
+        try:
+            build = int(platform.version().split(".")[-1])
+            name = f"Windows {'11' if build >= 22000 else '10'} (build {build})"
+        except (ValueError, IndexError):
+            pass
+    return name
 
 
 def _hardware() -> HardwareInfo:
@@ -162,8 +170,9 @@ def _hardware() -> HardwareInfo:
     freq = psutil.cpu_freq()
     gpus, gpu_note = _gpus()
     try:
-        load = [round(x, 2) for x in os.getloadavg()]
-    except OSError:
+        # os.getloadavg exists on Unix; psutil emulates it on Windows.
+        load = [round(x, 2) for x in (os.getloadavg() if hasattr(os, "getloadavg") else psutil.getloadavg())]
+    except (OSError, AttributeError):
         load = []
     if os.environ.get("KUBERNETES_SERVICE_HOST") or Path("/var/run/secrets/kubernetes.io").exists():
         runtime = "Bulut konteyneri (Kubernetes)"
@@ -184,6 +193,15 @@ def _hardware() -> HardwareInfo:
 @router.get("/machine/hardware", response_model=HardwareInfo, dependencies=[Depends(require_admin)])
 async def hardware() -> HardwareInfo:
     return await run_in_threadpool(_hardware)
+
+
+@router.get("/machine/usage")
+async def usage(user: dict = Depends(require_user)) -> dict:
+    """Lightweight live CPU/RAM sample for the UI indicator (no disk/GPU probing).
+    cpu_percent is non-blocking (first call may be 0.0 until psutil has a baseline)."""
+    vm = psutil.virtual_memory()
+    return {"cpu_percent": psutil.cpu_percent(interval=None), "ram_percent": vm.percent,
+            "ram_used": vm.total - vm.available, "ram_total": vm.total, "read_at": utcnow()}
 
 
 # ---------------- storage ----------------
@@ -240,6 +258,6 @@ async def _cap_tts(user: dict) -> tuple[str, str]:
     return ("active", f"{v.engine} · {v.openai_voice}") if emergent_key() else ("disconnected", "Emergent anahtarı yok")
 
 
-static("voice_input", "Sesli komut (mikrofon)", "Ses", "Mikrofonla konuşarak komut verme; sürekli dinlemede 'Jarvis' uyandırma kelimesi", module="machine",
+static("voice_input", "Sesli komut (mikrofon)", "Ses", "Mikrofonla konuşarak komut verme; sürekli dinlemede 'MERIS' uyandırma kelimesi", module="machine",
        status="active", detail="Chrome/Edge tarayıcıda çalışır")
 static("server_hw", "Sunucu donanım ve disk bilgisi", "Sistem", "İşlemci, bellek, disk durumunu okuma", module="machine", status="active", detail="", admin_only=True)

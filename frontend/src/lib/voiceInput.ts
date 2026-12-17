@@ -66,12 +66,12 @@ export function voiceInputSupport(): string {
   return "";
 }
 
-const WAKE = /\b(jarvis|jarvıs|carvis|cervis|çarvis|şarvis|jarviz|javis|ceyvis|jervis)\b[\s,.:!-]*/iu;
+const WAKE = /\b(meris|merız|meriz|merys|meriss|melis)\b[\s,.:!-]*/iu;
 
 /**
- * Always-on microphone with the wake word "Jarvis". While `enabled` and not `paused` (JARVIS speaking) the browser
+ * Always-on microphone with the wake word "Meris". While `enabled` and not `paused` (MERIS speaking) the browser
  * recognizer runs continuously and is restarted when the browser ends it. Only sentences that contain the wake word —
- * or the first sentence inside an "armed" window (right after turning the mic on, or right after JARVIS finished
+ * or the first sentence inside an "armed" window (right after turning the mic on, or right after MERIS finished
  * speaking) — are handed to `onCommand`; everything else is dropped on the spot (never sent, stored or shown).
  * `enabled=false` aborts recognition immediately: nothing is listened to while the mic is off.
  */
@@ -143,7 +143,7 @@ export function useVoiceInput(opts: {
         if (res.isFinal) handleFinal(res[0].transcript);
         else interim += res[0].transcript;
       }
-      // only show what is addressed to JARVIS (wake word or armed window), never ambient talk
+      // only show what is addressed to MERIS (wake word or armed window), never ambient talk
       if (interim && (WAKE.test(interim) || Date.now() < armedUntil.current)) optsRef.current.onInterim?.(interim.replace(WAKE, "").trim());
       else if (!interim) optsRef.current.onInterim?.("");
     };

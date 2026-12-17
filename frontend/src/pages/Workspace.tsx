@@ -29,7 +29,7 @@ import { maskSecrets } from "@/lib/redact";
 import { HUB_INTENT, hubKeys } from "@/lib/hub";
 import type { OrchestrateReply } from "@/lib/hub";
 
-// Ayar komutları ve sistem denetimi önce JARVIS'in yetkili ayar yöneticisine gider; hangi cümlenin ayar olduğuna sunucu karar verir
+// Ayar komutları ve sistem denetimi önce MERIS'in yetkili ayar yöneticisine gider; hangi cümlenin ayar olduğuna sunucu karar verir
 import { computeFraming, rigPxToWorld, worldToScreen } from "@/holo/framing";
 
 type Slot = "L1" | "R1" | "L2" | "R2";
@@ -128,7 +128,7 @@ export default function Workspace() {
     return () => window.removeEventListener("pointermove", move);
   }, [controller, pointer]);
 
-  // every JARVIS line is SPOKEN only (no reply text / subtitles on screen) and kept in the session's message log
+  // every MERIS line is SPOKEN only (no reply text / subtitles on screen) and kept in the session's message log
   const voiceOffHinted = useRef(false);
   const say = useCallback((text: string, gesture?: Gesture) => {
     addMessage("jarvis", text);
@@ -142,7 +142,7 @@ export default function Workspace() {
     }
     if (p && !voiceOffHinted.current) { // replies are never shown as text, so say once how to hear them
       voiceOffHinted.current = true;
-      toast.info("Sesli yanıt kapalı: JARVIS'in cevaplarını duymak için Ayarlar › Ses Ayarları'ndan açın.", { id: "voice-off" });
+      toast.info("Sesli yanıt kapalı: MERIS'in cevaplarını duymak için Ayarlar › Ses Ayarları'ndan açın.", { id: "voice-off" });
     }
     void controller.speak(text, { gesture });
   }, [controller]);
@@ -164,7 +164,7 @@ export default function Workspace() {
   }, [controller, queryClient]);
   const speaking = useSyncExternalStore(subscribeAudible, isAudible); // real audio playback, not the lip-sync timer
   const wasSpeaking = useRef(false);
-  useEffect(() => { // after JARVIS finishes talking, the user may answer for 6 s without saying "Jarvis"
+  useEffect(() => { // after MERIS finishes talking, the user may answer for 6 s without saying "Jarvis"
     if (wasSpeaking.current && !speaking && micOn) micArm.current?.(6000);
     wasSpeaking.current = speaking;
   }, [speaking, micOn]);
@@ -174,7 +174,7 @@ export default function Workspace() {
     const line = authState === "in"
       ? `Merhaba ${session.data?.user.display_name ?? ""}.` // offline fallback only; normally /chat/greeting writes the line
       : "Merhaba. Devam etmek için lütfen kimliğini doğrula.";
-    // signing in: JARVIS waves while greeting; signed out: the open-arms presenting pose as before
+    // signing in: MERIS waves while greeting; signed out: the open-arms presenting pose as before
     const id = window.setTimeout(() => {
       if (authState !== "in") { say(line, "open"); return; }
       if (prefsRef.current?.user.general.greeting === false) return; // Ayarlar > Başlangıç: greeting off
@@ -233,7 +233,7 @@ export default function Workspace() {
     controller.setGesture(left ? "present-left" : "present-right", 2.6);
   }, [controller]);
 
-  // Ayarlar > Başlangıç: JARVIS opens the chosen panel once per sign-in
+  // Ayarlar > Başlangıç: MERIS opens the chosen panel once per sign-in
   useEffect(() => {
     if (authState !== "in" || !prefs || startupDone.current) return;
     startupDone.current = true;
@@ -254,7 +254,7 @@ export default function Workspace() {
     return matchTasks(list.filter((t) => statuses.includes(t.status)), query);
   }, [queryClient]);
 
-  // one conversational entry point: JARVIS parses, works (robot "working"), opens the right panel, answers
+  // one conversational entry point: MERIS parses, works (robot "working"), opens the right panel, answers
   const runCommand = useCallback(async (typed: string) => {
     const masked = maskSecrets(typed); // a typed password/API key never leaves the browser
     const raw = masked.text;
@@ -339,7 +339,7 @@ export default function Workspace() {
       setPanels([]);
       say(r.reply, "open");
     } else if (r.kind === "unknown" && HUB_INTENT.test(raw)) {
-      // business requests → main JARVIS dispatches expert agents and speaks their report
+      // business requests → main MERIS dispatches expert agents and speaks their report
       working();
       try {
         const res = await apiPost<OrchestrateReply>("/hub/orchestrate", { message: raw, wait_seconds: 25 });
@@ -409,7 +409,7 @@ export default function Workspace() {
   return (
     <div className="holo-root" data-testid="holo-workspace" data-avatar-mood={snapshot.mood} data-avatar-gesture={snapshot.gesture}>
       {webgl ? <HoloScene controller={controller} pointer={pointer} lowPower={mobile || software} /> : (
-        <div className="holo-fallback" data-testid="webgl-fallback"><img src={IMAGE_RIG.original} alt="J.A.R.V.I.S." /><p>Bu tarayıcı WebGL desteklemiyor; animasyon devre dışı.</p></div>
+        <div className="holo-fallback" data-testid="webgl-fallback"><img src={IMAGE_RIG.original} alt="MERIS" /><p>Bu tarayıcı WebGL desteklemiyor; animasyon devre dışı.</p></div>
       )}
       <TopHud aiLabel={aiLabel} activeModel={activeModel.isError ? undefined : activeModel.data} mood={snapshot.mood} apiOnline={session.isSuccess && (!signedIn || (!!sys && sys.database === "connected"))}
         user={session.data ? { name: session.data.user.display_name, role: session.data.user.role } : undefined}
@@ -417,7 +417,7 @@ export default function Workspace() {
         alerts={alerts} onAlerts={() => { setAlerts(0); openPanel("security"); }} />
 
       <main className="holo-zones">
-        {/* single fixed screen: robot + JARVIS-opened panels only (operations / archive become command panels later) */}
+        {/* single fixed screen: robot + MERIS-opened panels only (operations / archive become command panels later) */}
         <section className="zone zone-core" data-testid="zone-core">
           {!mobile && (
             <svg className="beam-layer" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>

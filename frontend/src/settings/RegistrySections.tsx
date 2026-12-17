@@ -40,7 +40,7 @@ export function RoutingCard({ bundle, overview }: { bundle: SettingsBundle; over
   };
   return (
     <Card title="Görev bazlı model seçimi" wide testId="ai-routing-card" aside={<Chip state={data.enabled ? "ok" : "off"} testId="ai-routing-status">{data.enabled ? "AKILLI SEÇİM AÇIK" : "HEP VARSAYILAN"}</Chip>}>
-      <p className="sc-dim sc-note">Her mesaj göreve göre sınıflandırılır ve o görevin modeliyle cevaplanır. Konuşma geçmişi ve hafıza JARVIS'in kendi veritabanında tutulduğu için model değişse de bağlam korunur.</p>
+      <p className="sc-dim sc-note">Her mesaj göreve göre sınıflandırılır ve o görevin modeliyle cevaplanır. Konuşma geçmişi ve hafıza MERIS'in kendi veritabanında tutulduğu için model değişse de bağlam korunur.</p>
       <Row label="Akıllı model seçimi" hint="Kapalıyken her şey varsayılan modelle cevaplanır">
         <Toggle checked={data.enabled} onChange={(v) => set({ enabled: v })} disabled={!canEdit} testId="ai-routing-enabled-switch" label="Akıllı model seçimi" />
       </Row>
@@ -84,7 +84,7 @@ export function RoutingCard({ bundle, overview }: { bundle: SettingsBundle; over
 
 // ---------------- Ses Ayarları › ElevenLabs ----------------
 const vpKey = ["settings", "voice-providers"];
-const PREVIEW = "Merhaba Ramadan. Bu ses profilini deniyorsun; beğenirsen varsayılan yapabilirsin.";
+const PREVIEW = "Merhaba. Bu MERIS ses profilini deniyorsun; beğenirsen varsayılan yapabilirsin.";
 
 export function ElevenLabsCard({ bundle, form, setVoice }: { bundle: SettingsBundle; form: VoiceSettings; setVoice: (id: string) => void }) {
   const qc = useQueryClient();
@@ -111,7 +111,7 @@ export function ElevenLabsCard({ bundle, form, setVoice }: { bundle: SettingsBun
   return (
     <Card title="ElevenLabs (harici ses)" wide testId="voice-eleven-card"
       aside={<Chip state={state} testId="voice-eleven-status">{!p.configured ? "BAĞLI DEĞİL" : p.status === "ok" ? `BAĞLI · ${p.voices.length} SES` : p.status === "error" ? "HATA" : "TEST EDİLMEDİ"}</Chip>}>
-      <p className="sc-dim sc-note">ElevenLabs çok doğal Türkçe sesler sunar (kendi hesabınız, ücretli). Çalışmazsa JARVIS otomatik olarak doğal sese (OpenAI) geri döner.</p>
+      <p className="sc-dim sc-note">ElevenLabs çok doğal Türkçe sesler sunar (kendi hesabınız, ücretli). Çalışmazsa MERIS otomatik olarak doğal sese (OpenAI) geri döner.</p>
       {p.last_error && <Notice tone="warn" testId="voice-eleven-error">{p.last_error}</Notice>}
       {admin ? (
         <Row label="API anahtarı" hint={p.configured ? `Kayıtlı: ${p.key_mask} (şifreli saklanır, geri gösterilmez)` : "elevenlabs.io › Profile › API Keys"}>
@@ -172,7 +172,7 @@ export function CapabilitySection() {
   const count = (s: CapabilityStatus) => caps.filter((c) => c.status === s).length;
   return (
     <section data-testid="settings-panel-yetenekler-content">
-      <SectionHead code="S" title="Yetenek Kataloğu" desc="JARVIS'in gerçek yetenekleri — canlı durumdan okunur; 'Neler yapabiliyorsun?' cevabı buradan gelir" />
+      <SectionHead code="S" title="Yetenek Kataloğu" desc="MERIS'in gerçek yetenekleri — canlı durumdan okunur; 'Neler yapabiliyorsun?' cevabı buradan gelir" />
       <Notice testId="capability-summary">{q.isLoading ? "Yükleniyor…" : `${count("active")} aktif · ${count("passive")} kapalı · ${count("disconnected")} bağlantısız · ${count("unavailable")} kullanılamaz`}</Notice>
       <div className="sc-grid">
         {groups.map((g) => (

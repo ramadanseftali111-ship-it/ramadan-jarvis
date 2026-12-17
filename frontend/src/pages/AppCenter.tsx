@@ -73,7 +73,7 @@ function AppsTab({ admin }: { admin: boolean }) {
     <>
       <SectionHead code="1" title="Uygulama Merkezi" desc="Her platform kendi uzman ajanıyla çalışır. Bağlantı bilgisi girilip test edilmeyen platformların ajanları beklemede kalır; sahte veri ya da sahte bağlantı kullanılmaz." />
       <div className="hc-hero">
-        <Card title="JARVIS'e görev ver" testId="hub-orchestrate-card" aside={<Chip state="info">ANA YÖNETİCİ</Chip>}>
+        <Card title="MERIS'e görev ver" testId="hub-orchestrate-card" aside={<Chip state="info">ANA YÖNETİCİ</Chip>}>
           <form className="hc-ask" onSubmit={submit}>
             <input className="sc-input" value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="ör. Siparişleri kontrol et ve kargo bekleyenleri söyle" data-testid="hub-orchestrate-input" />
             <button className="sc-btn sc-btn-primary" type="submit" disabled={ask.isPending || !msg.trim()} data-testid="hub-orchestrate-submit"><Send size={14} /> {ask.isPending ? "Ajanlar çalışıyor…" : "Gönder"}</button>
@@ -158,7 +158,7 @@ function EnvironmentsTab({ admin }: { admin: boolean }) {
   const origin = window.location.origin;
   return (
     <>
-      <SectionHead code="5" title="Çalışma Ortamları" desc="JARVIS görevin türüne göre ortamı kendisi seçer: API varsa bulut; masaüstü işleri ve açık oturum gerektiren paneller Windows ajanında. Bulut tarayıcı giriş/CAPTCHA duvarına takılırsa görev Windows ajanına devredilir; CAPTCHA/MFA asla atlatılmaz." />
+      <SectionHead code="5" title="Çalışma Ortamları" desc="MERIS görevin türüne göre ortamı kendisi seçer: API varsa bulut; masaüstü işleri ve açık oturum gerektiren paneller Windows ajanında. Bulut tarayıcı giriş/CAPTCHA duvarına takılırsa görev Windows ajanına devredilir; CAPTCHA/MFA asla atlatılmaz." />
       <div className="sc-grid">
         {(envs.data ?? []).map((e) => (
           <Card key={e.id} title={e.name} testId={`hub-env-${e.id}`} aside={<span className={`hc-env-dot${e.online ? " is-on" : ""}`} data-testid={`hub-env-online-${e.id}`} />}>
@@ -209,7 +209,7 @@ export default function AppCenter() {
       <div className="sc-backdrop" aria-hidden><span className="sc-glow sc-glow-a" /><span className="sc-glow sc-glow-b" /><span className="sc-gridlines" /></div>
       <header className="sc-top">
         <button className="sc-back" onClick={() => navigate("/")} data-testid="hub-back-button"><ArrowLeft size={15} /> Ana ekrana dön</button>
-        <div className="sc-brand"><span className="sc-brand-glyph">J</span><div><strong>UYGULAMA <em>MERKEZİ</em></strong><span>RAMADAN J.A.R.V.I.S. · UZMAN AJANLAR</span></div></div>
+        <div className="sc-brand"><span className="sc-brand-glyph">J</span><div><strong>UYGULAMA <em>MERKEZİ</em></strong><span>MERIS · UZMAN AJANLAR</span></div></div>
         <div className="sc-top-user" data-testid="hub-user">{session.data ? `${session.data.user.display_name} · ${admin ? "YÖNETİCİ" : "OPERATÖR"}` : ""}</div>
       </header>
       <div className="sc-body">

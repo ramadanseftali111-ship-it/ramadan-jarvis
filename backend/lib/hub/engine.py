@@ -14,7 +14,7 @@ import hashlib
 import json
 import logging
 import time
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from lib.audit import record
 from lib.auth_store import get_auth_repository
@@ -311,11 +311,28 @@ async def _progress(task_id: str, pct: int, note: str) -> None:
         task_id, {"progress": max(0, min(100, pct)), "progress_note": note[:200]})
 
 
+def _coerce_started_at(value, now):
+    """Accept datetime or ISO string; fall back to now on bad input (never raise)."""
+    if value is None or value == "":
+        return now, True
+    if isinstance(value, str):
+        try:
+            value = datetime.fromisoformat(value)
+        except ValueError:
+            return now, False
+    if not isinstance(value, datetime):
+        return now, False
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=now.tzinfo)
+    return value, True
+
+
 async def finish(task: dict, *, result: dict | None = None, error: str = "", status: str | None = None, method: str = "") -> None:
     now = utcnow()
-    started = task.get("started_at") or now
-    started = started.replace(tzinfo=now.tzinfo) if started.tzinfo is None else started
-    ms = int((now - started).total_seconds() * 1000)
+    started, ok = _coerce_started_at(task.get("started_at"), now)
+    if not ok:
+        logger.warning("hub task %s has invalid started_at=%r; duration set to 0", task.get("id"), task.get("started_at"))
+    ms = max(0, int((now - started).total_seconds() * 1000)) if ok else 0
     final = status or ("failed" if error else "succeeded")
     slug = task["agent_slug"]
     HubSQLiteRepository(get_auth_repository().runtime).finish_task(task, final, result, error, method, now, ms)

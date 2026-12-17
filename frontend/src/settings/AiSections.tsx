@@ -84,13 +84,13 @@ export function ModelSection({ bundle }: { bundle: SettingsBundle }) {
   const chosen = providers.find((p) => p.id === pick.provider_id);
   const saveDefault = useSettingsMutation((b: AiDefault) => apiPut<AiDefault>("/ai/default", b), "Varsayılan model kaydedildi");
   const status = useQuery({ queryKey: chatStatusKey, queryFn: () => apiGet<ChatStatus>("/chat/status"), retry: false });
-  const [msg, setMsg] = useState("Merhaba JARVIS, kendini bir cümleyle tanıtır mısın?");
+  const [msg, setMsg] = useState("Merhaba MERIS, kendini bir cümleyle tanıtır mısın?");
   const [reply, setReply] = useState<ChatReply | null>(null);
   const chat = useSettingsMutation((b: ChatRequest) => apiPost<ChatReply>("/chat", b), undefined, setReply);
   const s = status.data;
   return (
     <>
-      <SectionHead code="C" title="Model Yönetimi" desc="Varsayılan modeli seçin, değiştirin ve JARVIS sohbetinin gerçekten bu modelle yanıt verdiğini deneyin." />
+      <SectionHead code="C" title="Model Yönetimi" desc="Varsayılan modeli seçin, değiştirin ve MERIS sohbetinin gerçekten bu modelle yanıt verdiğini deneyin." />
       <ReadOnlyNotice show={!canEdit} />
       <div className="sc-grid">
         <Card title="Varsayılan model" wide testId="ai-default-card"
@@ -116,7 +116,7 @@ export function ModelSection({ bundle }: { bundle: SettingsBundle }) {
         </Card>
         <RoutingCard bundle={bundle} overview={ai.data} />
         <Card title="Gerçek sohbet testi" wide testId="model-chat-test-card">
-          <p className="sc-dim">Bu mesaj JARVIS'in ana ekranda kullandığı sohbet hattından geçer: hafıza, konuşma geçmişi ve varsayılan model dahil. Cevap konuşma geçmişine kaydedilir.</p>
+          <p className="sc-dim">Bu mesaj MERIS'in ana ekranda kullandığı sohbet hattından geçer: hafıza, konuşma geçmişi ve varsayılan model dahil. Cevap konuşma geçmişine kaydedilir.</p>
           <div className="sc-inline">
             <input className="sc-input" value={msg} maxLength={2000} onChange={(e) => setMsg(e.target.value)} data-testid="model-chat-input" />
             <button className="sc-btn sc-btn-primary" disabled={!msg.trim() || chat.isPending || !s?.connected} onClick={() => { setReply(null); chat.mutate({ message: msg.trim() }); }} data-testid="model-chat-send-button">{chat.isPending ? "Yanıt bekleniyor…" : "Gönder"}</button>
@@ -183,7 +183,7 @@ export function ApiSection({ bundle }: { bundle: SettingsBundle }) {
 
   return (
     <>
-      <SectionHead code="D" title="API Yönetimi" desc="Sağlayıcı ekleme, düzenleme, silme ve bağlantı durumları. Tüm istekler mevcut JARVIS sunucusu üzerinden yapılır." />
+      <SectionHead code="D" title="API Yönetimi" desc="Sağlayıcı ekleme, düzenleme, silme ve bağlantı durumları. Tüm istekler mevcut MERIS sunucusu üzerinden yapılır." />
       <Notice testId="api-security-notice">Anahtarlar sunucuda şifrelenerek (Fernet / AES) saklanır. Arayüzde yalnızca maskeli hali görünür, kayıtlara (log) ve denetim günlüğüne yazılmaz, tarayıcıya geri gönderilmez.</Notice>
       {!bundle.runtime.encryption_ready && <Notice tone="warn">Şifreleme anahtarı yapılandırılmamış: yeni API anahtarı kaydedilemez.</Notice>}
       <ReadOnlyNotice show={!canEdit} />
@@ -213,7 +213,7 @@ export function ApiSection({ bundle }: { bundle: SettingsBundle }) {
       <Card title="Yeni API sağlayıcısı ekle" wide testId="api-new-provider-card">
         <div className="sc-form-grid">
           <label>Görünen ad<input className="sc-input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="ör. Groq" data-testid="api-new-name-input" /></label>
-          <label>Sağlayıcı kimliği<input className="sc-input" value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase() })} placeholder="ör. ramadan-groq" data-testid="api-new-slug-input" /></label>
+          <label>Sağlayıcı kimliği<input className="sc-input" value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase() })} placeholder="ör. meris-groq" data-testid="api-new-slug-input" /></label>
           <label className="sc-span-2">API adresi (chat/completions)<input className="sc-input" value={form.endpoint_url} onChange={(e) => setForm({ ...form, endpoint_url: e.target.value })} placeholder="https://…/v1/chat/completions" data-testid="api-new-url-input" /></label>
           <label>Model adı<input className="sc-input" value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} placeholder="ör. llama-3.3-70b" data-testid="api-new-model-input" /></label>
           <label>Tür

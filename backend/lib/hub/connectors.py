@@ -221,7 +221,7 @@ async def woo_cancel(cfg, sec, inp):
 
 async def woo_refund(cfg, sec, inp):
     base, auth = _woo(cfg, sec)
-    await call("POST", f"{base}/orders/{inp['order_id']}/refunds", json={"amount": str(inp["amount"]), "reason": inp.get("reason", "JARVIS onaylı iade")}, auth=auth, secrets=[sec.get("consumer_secret")])
+    await call("POST", f"{base}/orders/{inp['order_id']}/refunds", json={"amount": str(inp["amount"]), "reason": inp.get("reason", "MERIS onaylı iade")}, auth=auth, secrets=[sec.get("consumer_secret")])
     return {"done": True, "message": f"{inp['amount']} tutarında iade WooCommerce'te oluşturuldu"}
 
 

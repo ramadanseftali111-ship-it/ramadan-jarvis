@@ -30,6 +30,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--frontend", type=Path, required=True, help="built UI folder (frontend/dist)")
     p.add_argument("--parent-pid", type=int, help="exit when this process (the desktop app) disappears")
     p.add_argument("--watch-stdin", action="store_true", help="'shutdown' line or closed stdin stops the core")
+    p.add_argument("--app-version", default=None, help="version reported by /api/meta (passed by the desktop shell)")
     return p.parse_args(argv)
 
 
@@ -169,6 +170,8 @@ def main(argv: list[str] | None = None) -> None:
             "CORS_ORIGINS": f"{origin},http://localhost:{args.port}",
             "ADMIN_USERNAME": "", "ADMIN_PASSWORD": "",  # desktop never seeds an admin: first-run setup screen does
         })
+        if args.app_version:
+            os.environ["JARVIS_APP_VERSION"] = args.app_version
         if not FROZEN:
             sys.path.insert(0, str(SOURCE_BACKEND))
 
@@ -199,7 +202,7 @@ def main(argv: list[str] | None = None) -> None:
                 stop("masaüstü uygulaması kapandı")
             threading.Thread(target=watch_parent, daemon=True).start()
 
-        log.info("JARVIS çekirdeği hazırlanıyor: %s", origin)
+        log.info("MERIS çekirdeği hazırlanıyor: %s", origin)
         server.run()
     except Exception:
         log.exception("Masaustu cekirdek baslatilamadi")

@@ -88,7 +88,7 @@ export default function Settings() {
         <button className="sc-back" onClick={() => navigate("/")} data-testid="settings-back-button"><ArrowLeft size={15} /> Ana ekrana dön</button>
         <div className="sc-brand">
           <span className="sc-brand-glyph">J</span>
-          <div><strong>AYARLAR <em>MERKEZİ</em></strong><span>RAMADAN J.A.R.V.I.S. · KONTROL ÇEKİRDEĞİ</span></div>
+          <div><strong>AYARLAR <em>MERKEZİ</em></strong><span>MERIS · KONTROL ÇEKİRDEĞİ</span></div>
         </div>
         <div className="sc-top-user" data-testid="settings-user">
           {session.data ? `${session.data.user.display_name} · ${session.data.user.role === "admin" ? "YÖNETİCİ" : "OPERATÖR"}` : ""}

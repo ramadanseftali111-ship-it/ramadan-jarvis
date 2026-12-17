@@ -9,6 +9,7 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import secrets
 from datetime import timedelta
 
@@ -16,6 +17,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, R
 from fastapi.responses import PlainTextResponse, RedirectResponse
 
 from lib.audit import record
+from lib.agent_limiter import enforce_agent_limit
 from lib.auth_store import get_auth_repository
 from lib.capabilities import capability
 from lib.auth_store import get_auth_repository
@@ -35,6 +37,8 @@ from models.core import utcnow
 from models.hub import (ActivityEntry, AgentControl, AgentMemoryEntry, AgentUpdate, AgentView, Approval, ApprovalDecision, ConnectionTestResult, ConnectionUpdate,
                         HandoffEntry, HubHealth, HubSecurityCheck, HubRun, HubTask, HubTaskCreate, MethodState, OAuthStart, OrchestrateReply, OrchestrateRequest, PlatformCard,
                         PlatformDetail, WebhookEvent, WebhookSecretState)
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/hub", tags=["hub"])
 public_router = APIRouter(prefix="/hub", tags=["hub-public"])
@@ -605,12 +609,25 @@ async def _machine(agent_id: str, token: str) -> dict:
     doc = AgentsSQLiteRepository(get_auth_repository().runtime).get_agent(agent_id)
     if not doc or doc.get("revoked") or not token or not doc.get("token_hash") or not hmac.compare_digest(hashlib.sha256(token.encode()).hexdigest(), doc["token_hash"]):
         raise HTTPException(status_code=401, detail="Ajan kimlik doğrulaması başarısız")
+    from lib.agent_tokens import is_expired
+
+    if is_expired(doc.get("expires_at")):
+        raise HTTPException(status_code=401, detail="Ajan kimlik doğrulaması başarısız")
     return doc
 
 
 @desktop_router.post("/{agent_id}/claim")
-async def desktop_claim(agent_id: str, x_agent_token: str = Header(default="")) -> dict:
+async def desktop_claim(agent_id: str, request: Request, response: Response, x_agent_token: str = Header(default="")) -> dict:
     m = await _machine(agent_id, x_agent_token)
+    enforce_agent_limit(request, agent_id)
+    from lib.agent_tokens import mint, needs_renewal, new_token_expiry
+
+    if needs_renewal(m.get("expires_at")):
+        # Seamless renewal: the old token stays valid until its expiry, the client
+        # stores the new one from this header. Atomic compare-and-swap on the hash.
+        new_token, new_hash = mint()
+        if AgentsSQLiteRepository(get_auth_repository().runtime).renew_token(agent_id, m["token_hash"], new_hash, new_token_expiry()):
+            response.headers["X-Agent-Token-Renewed"] = new_token
     now = utcnow()
     AgentsSQLiteRepository(get_auth_repository().runtime).heartbeat(agent_id, now.isoformat(timespec="seconds"), None)
     with_agents = HubSQLiteRepository(get_auth_repository().runtime)
@@ -627,16 +644,18 @@ async def desktop_claim(agent_id: str, x_agent_token: str = Header(default="")) 
 
 
 @desktop_router.post("/{agent_id}/tasks/{task_id}/progress", status_code=204)
-async def desktop_progress(agent_id: str, task_id: str, body: dict, x_agent_token: str = Header(default="")) -> Response:
+async def desktop_progress(agent_id: str, task_id: str, body: dict, request: Request, x_agent_token: str = Header(default="")) -> Response:
     await _machine(agent_id, x_agent_token)
+    enforce_agent_limit(request, agent_id)
     HubSQLiteRepository(get_auth_repository().runtime).update_desktop_progress(
         task_id, agent_id, max(0, min(99, int(body.get("progress", 0)))), str(body.get("note", ""))[:200])
     return Response(status_code=204)
 
 
 @desktop_router.post("/{agent_id}/tasks/{task_id}/result")
-async def desktop_result(agent_id: str, task_id: str, body: dict, x_agent_token: str = Header(default="")) -> dict:
+async def desktop_result(agent_id: str, task_id: str, body: dict, request: Request, x_agent_token: str = Header(default="")) -> dict:
     m = await _machine(agent_id, x_agent_token)
+    enforce_agent_limit(request, agent_id)
     if len(json.dumps(body, default=str)) > 300_000:
         raise HTTPException(status_code=413, detail="Sonuç çok büyük")
     task = HubSQLiteRepository(get_auth_repository().runtime).get_desktop_task(task_id, agent_id)
@@ -644,10 +663,18 @@ async def desktop_result(agent_id: str, task_id: str, body: dict, x_agent_token:
         raise HTTPException(status_code=409, detail="Görev bu ajanda çalışmıyor")
     if body.get("needs_user"):
         await en.log("task.needs_user", f"{m['name']}: {str(body.get('error', ''))[:300]}", agent=task["agent_slug"], task_id=task_id, level="warn")
-        await en.finish(task, error=f"Kullanıcı yardımı gerekiyor: {str(body.get('error', ''))[:300]}", method="desktop")
+        try:
+            await en.finish(task, error=f"Kullanıcı yardımı gerekiyor: {str(body.get('error', ''))[:300]}", method="desktop")
+        except Exception as finish_exc:
+            logger.exception("desktop_result finish failed after needs_user task=%s", task_id)
+            await en.log("task.finish_failed", f"needs_user kapanışı başarısız: {str(finish_exc)[:200]}", agent=task["agent_slug"], task_id=task_id, level="error")
     elif not body.get("ok"):
         first = str(body.get("error") or "bilinmeyen hata").strip().splitlines()[0]
-        await en.finish(task, error=f"Windows ajanı: {first[:300]}", method="desktop")
+        try:
+            await en.finish(task, error=f"Windows ajanı: {first[:300]}", method="desktop")
+        except Exception as finish_exc:
+            logger.exception("desktop_result finish failed after agent error task=%s", task_id)
+            await en.log("task.finish_failed", f"hata kapanışı başarısız: {str(finish_exc)[:200]}", agent=task["agent_slug"], task_id=task_id, level="error")
     else:
         from lib.hub.handlers import finalize_desktop
         try:  # result transfer desktop → cloud (the cloud agent writes the report)
@@ -655,7 +682,13 @@ async def desktop_result(agent_id: str, task_id: str, body: dict, x_agent_token:
             await en.note_handoff("windows_pc", task["agent_slug"], "response", f"{m['name']} sonucu buluta aktardı: {task['op_name']}", task_id)
             await en.finish(task, result=result, method="desktop")
         except Exception as exc:
-            await en.finish(task, error=f"Sonuç işlenemedi: {str(exc)[:200]}", method="desktop")
+            logger.exception("desktop_result failed task=%s", task_id)
+            await en.log("task.result_failed", f"Sonuç işlenemedi: {str(exc)[:200]}", agent=task["agent_slug"], task_id=task_id, level="error")
+            try:
+                await en.finish(task, error=f"Sonuç işlenemedi: {str(exc)[:200]}", method="desktop")
+            except Exception as finish_exc:
+                logger.exception("desktop_result finish failed after result error task=%s", task_id)
+                await en.log("task.finish_failed", f"Sonuç hatası kapanışı da başarısız: {str(finish_exc)[:200]}", agent=task["agent_slug"], task_id=task_id, level="error")
     return {"ok": True}
 
 

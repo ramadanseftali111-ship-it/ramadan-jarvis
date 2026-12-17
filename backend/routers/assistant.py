@@ -90,7 +90,7 @@ async def _context(user: dict) -> str:
     return json.dumps({"current": prefs.model_dump(), "providers": providers, "automations": autos}, ensure_ascii=False, default=str)
 
 
-PROMPT = """Görevin: kullanıcının Türkçe cümlesini JARVIS ayar işlemlerine çevirmek. SADECE JSON döndür:
+PROMPT = """Görevin: kullanıcının Türkçe cümlesini MERIS ayar işlemlerine çevirmek. SADECE JSON döndür:
 {"ops":[{"key":"...","value":...}],"refused":["..."],"not_settings":false}
 İzinli anahtarlar:
 - Kişisel: voice.voice_reply(bool), voice.engine("openai"|"browser"), voice.openai_voice(kadın: nova|shimmer|coral|sage, erkek: onyx|echo|ash|fable),
@@ -206,7 +206,7 @@ async def apply_op(op: SettingOp, user: dict) -> AppliedChange:
             stored = getattr(getattr(await get_user(user["id"]), sec), field)
             verified = stored == model(**{field: op.value}).model_dump()[field]
             await record(actor=f"jarvis:{user['username']}", event="assistant.setting_changed", entity_type="settings", entity_id=user["id"],
-                         summary=f"JARVIS ayarı değiştirdi: {op.label} → {_fmt(op.value)}", details={"key": op.key, "verified": verified})
+                         summary=f"MERIS ayarı değiştirdi: {op.label} → {_fmt(op.value)}", details={"key": op.key, "verified": verified})
             return AppliedChange(key=op.key, label=op.label, value_text=_fmt(op.value), ok=True, verified=verified)
         sec, _, field = op.key.partition(".")
         if sec in SYSTEM_BOOL:

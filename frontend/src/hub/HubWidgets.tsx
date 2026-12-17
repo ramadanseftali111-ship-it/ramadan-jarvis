@@ -85,7 +85,7 @@ export function LogList({ items, testId, empty }: { items: ActivityEntry[]; test
   return (
     <div data-testid={testId}>
       {items.map((e) => (
-        <div key={e.id} className={`hc-log lv-${e.level}`}><time>{formatDateTime(e.at)}</time><i /><span><b className="hc-mono">{e.agent_slug || e.platform_slug || "jarvis"}</b> · {e.message}</span></div>
+        <div key={e.id} className={`hc-log lv-${e.level}`}><time>{formatDateTime(e.at)}</time><i /><span><b className="hc-mono">{e.agent_slug || e.platform_slug || "MERIS"}</b> · {e.message}</span></div>
       ))}
     </div>
   );

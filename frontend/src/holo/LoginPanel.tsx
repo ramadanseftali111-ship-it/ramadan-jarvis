@@ -38,7 +38,7 @@ function SetupForm({ onSuccess }: { onSuccess: (name: string) => void }) {
         <button className="hp-btn hp-btn-primary !h-9" disabled={!ready} data-testid="setup-submit-button">
           <ShieldPlus size={14} /> {setup.isPending ? "Oluşturuluyor…" : "Hesabı oluştur ve giriş yap"}
         </button>
-        <div className="hp-foot">Bu bilgisayardaki JARVIS için ilk yönetici. Veriler bu bilgisayarda saklanır; bu ekran bir daha açılmaz.</div>
+        <div className="hp-foot">Bu bilgisayardaki MERIS için ilk yönetici. Veriler bu bilgisayarda saklanır; bu ekran bir daha açılmaz.</div>
       </form>
     </>
   );

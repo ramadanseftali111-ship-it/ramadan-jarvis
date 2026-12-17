@@ -23,8 +23,8 @@ if (cmd === "set") {
   vi.setFileVersion(a, b, c, 0, 1033);
   vi.setProductVersion(a, b, c, 0, 1033);
   vi.setStringValues({ lang: 1033, codepage: 1200 }, {
-    ProductName: "RAMADAN J.A.R.V.I.S.", FileDescription: "RAMADAN J.A.R.V.I.S.", CompanyName: "Ramadan", InternalName: "JARVIS",
-    OriginalFilename: "JARVIS.exe", LegalCopyright: "(c) 2026 Ramadan", FileVersion: version, ProductVersion: version,
+    ProductName: "MERIS", FileDescription: "MERIS", CompanyName: "MERIS", InternalName: "JARVIS",
+    OriginalFilename: "JARVIS.exe", LegalCopyright: "(c) 2026 MERIS", FileVersion: version, ProductVersion: version,
   });
   vi.outputToResourceEntries(res.entries);
   res.outputResource(exe);

@@ -67,7 +67,7 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(calls[0]["model"], "gemini/example")
         self.assertEqual(calls[0]["api_base"], "https://integrations.emergentagent.com/llm")
         self.assertEqual(calls[0]["extra_headers"], {"X-App-ID": "https://app.example"})
-        self.assertIn("Kullanıcı: ilk\nJARVIS: yanıt", calls[0]["messages"][0]["content"])
+        self.assertIn("Kullanıcı: ilk\nMERIS: yanıt", calls[0]["messages"][0]["content"])
         self.assertEqual(calls[0]["messages"][1]["content"][0]["text"], "son")
         self.assertEqual(self.records[0][0][1:3], ("gemini/example", "actual-model"))
         self.assertEqual(self.records[0][1]["user_id"], "u")

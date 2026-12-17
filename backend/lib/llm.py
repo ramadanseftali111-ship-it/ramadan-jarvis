@@ -81,7 +81,7 @@ def _emergent_params(key: str, model: str, system: str, messages: list[dict]) ->
         raise LlmError("Model 'sağlayıcı/model' biçiminde olmalı (ör. openai/gpt-5.2)")
     provider, name = model.split("/", 1)
     *earlier, last = messages
-    transcript = "\n".join(f"{'Kullanıcı' if m['role'] == 'user' else 'JARVIS'}: {m['content']}" for m in earlier)
+    transcript = "\n".join(f"{'Kullanıcı' if m['role'] == 'user' else 'MERIS'}: {m['content']}" for m in earlier)
     full_system = system + (f"\n\nSon konuşma geçmişi:\n{transcript}" if transcript else "")
     params = {"model": f"gemini/{name}" if provider == "gemini" else name, "api_key": key,
               "api_base": emergent_proxy_url(chat=True), "custom_llm_provider": "openai",

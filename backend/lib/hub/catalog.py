@@ -190,7 +190,7 @@ PLATFORMS: list[dict] = [
     {"slug": "notion", "name": "Notion", "category": "office", "icon": "notion", "color": "#FFFFFF", "auth": "Internal integration token",
      "methods": ["api"], "live_support": "none", "live_note": "Bağlantı bilgisi saklanabilir; Notion bağlayıcısı henüz yazılmadı.", "limits": "", "docs": "",
      "fields": [F("token", "Integration token", True, required=False)], "agent": None},
-    {"slug": "crm", "name": "Müşteri İlişkileri", "category": "other", "icon": "users", "color": "#22D3EE", "auth": "Dahili (JARVIS veritabanı)",
+    {"slug": "crm", "name": "Müşteri İlişkileri", "category": "other", "icon": "users", "color": "#22D3EE", "auth": "Dahili (MERIS veritabanı)",
      "methods": ["internal"], "live_support": "internal",
      "live_note": "Dahili ajan: platform bağlantısı gerekmez; diğer ajanların verileriyle çalışır.", "limits": "", "docs": "", "fields": [],
      "agent": {"name": "Müşteri İlişkileri Ajanı", "expertise": "Müşteri sorularını sipariş verileriyle eşleştirip yanıt taslağı hazırlama",
@@ -198,13 +198,13 @@ PLATFORMS: list[dict] = [
                        O("customers.summary", "Müşteri özetini çıkar", "read", sched=True, desc="Açık müşteri konuları ve bekleyen yanıtlar")], "handoff": ["shopify", "woocommerce", "trendyol", "hepsiburada", "custom_site"]}},
     {"slug": "windows_pc", "name": "Windows Bilgisayarım", "category": "other", "icon": "monitor", "color": "#60A5FA", "auth": "Tek kullanımlık kayıt kodu + ajan belirteci",
      "methods": ["desktop", "browser"], "live_support": "real",
-     "live_note": "Canlı: bilgisayarınızda çalışan JARVIS Windows ajanı (desktop/agent/jarvis_agent.py) görevleri sırayla alır — izinli klasörlerde dosya listeleme/okuma, URL açma, uygulama başlatma ve açık tarayıcı oturumunuzla panel okuma.",
+     "live_note": "Canlı: bilgisayarınızda çalışan MERIS Windows ajanı (desktop/agent/jarvis_agent.py) görevleri sırayla alır — izinli klasörlerde dosya listeleme/okuma, URL açma, uygulama başlatma ve açık tarayıcı oturumunuzla panel okuma.",
      "limits": "Bilgisayar açık ve ajan çalışıyor olmalı. Dosya erişimi yalnızca ajana verdiğiniz klasörlerle sınırlı. Uygulama başlatma her zaman onay ister.", "docs": "",
      "fields": [],
      "agent": {"name": "Windows Masaüstü Ajanı", "expertise": "Bilgisayarınızdaki dosyalar, tarayıcı oturumları ve masaüstü uygulamaları",
                "ops": [O("files.list", "Klasördeki dosyaları listele", "read", live=True, desc="İzinli klasörlerden birinde dosya listesi"),
                        O("files.read", "Metin dosyası oku", "read", live=True, desc="İzinli klasördeki küçük metin dosyası (≤200 KB)"),
-                       O("browser.open", "Tarayıcıda adres aç", "write", "medium", approval=True, live=True, desc="Onaydan sonra, yalnızca Windows ajanında izin verilen sitelerden birini JARVIS'in NetGuard korumalı penceresinde açar (DNS, yönlendirme ve sayfa içi istekler denetlenir)"),
+                       O("browser.open", "Tarayıcıda adres aç", "write", "medium", approval=True, live=True, desc="Onaydan sonra, yalnızca Windows ajanında izin verilen sitelerden birini MERIS'in NetGuard korumalı penceresinde açar (DNS, yönlendirme ve sayfa içi istekler denetlenir)"),
                        O("app.open", "Uygulama başlat", "write", "high", approval=True, live=True, desc="İzin listesindeki bir masaüstü uygulamasını başlatır")], "handoff": []}},
     {"slug": "rest_api", "name": "Özel REST API", "category": "other", "icon": "plug", "color": "#94A3B8", "auth": "URL + Bearer belirteci",
      "methods": ["rest", "webhook"], "live_support": "real", "live_note": "Canlı: herhangi bir JSON API'ye bağlantı testi (GET). Ajanı yok; ileride eklentilerle kullanılır.",
@@ -237,6 +237,6 @@ def op_def(agent_slug: str, op: str) -> OpDef | None:
 
 def default_instructions(slug: str) -> str:
     a = AGENTS[slug]
-    return (f"Sen RAMADAN J.A.R.V.I.S.'in {a['name']}sın. Uzmanlığın: {a['expertise']}. Yalnızca kendi platformundaki verilerle ve sana verilen "
+    return (f"Sen MERIS'in {a['name']}sın. Uzmanlığın: {a['expertise']}. Yalnızca kendi platformundaki verilerle ve sana verilen "
             "görevlerle çalış. Türkçe, kısa ve net raporla. Bilmediğin veriyi uydurma. Para, bütçe, iade, iptal, fatura veya müşteriye bağlayıcı "
             "taahhüt içeren hiçbir işlemi kendin yapma; yalnızca öneri hazırla, karar kullanıcıya aittir.")

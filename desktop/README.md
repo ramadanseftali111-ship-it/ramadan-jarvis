@@ -1,10 +1,10 @@
-# RAMADAN J.A.R.V.I.S. — Windows masaüstü uygulaması
+# MERIS — Windows masaüstü uygulaması
 
 Web sürümüyle **aynı arayüz, aynı robot, aynı sunucu kodu**. Masaüstünde her şey bu bilgisayarda, yalnızca
 `127.0.0.1` üzerinde çalışır; internetsiz de açılır.
 
 ```
-RAMADAN JARVIS.exe  (Tauri 2 kabuğu, WebView2)
+MERIS.exe  (Tauri 2 kabuğu, WebView2)
  ├─ açılış ekranı (desktop/splash)  →  hazır olunca  http://127.0.0.1:<boş port>/
  ├─ core\jarvis-core.exe   aynı FastAPI sunucusu (JARVIS_MODE=desktop), arayüzü de o sunar
  └─ SQLite                 jarvis.sqlite3, Windows kullanıcı veri dizini
@@ -12,7 +12,7 @@ Veriler:  %LOCALAPPDATA%\com.ramadan.jarvis\{db, logs, backups, config}
 ```
 
 ## Kurulum dosyasını üretmek
-İki yol var; ikisi de `RAMADAN JARVIS_0.3.0_x64-setup.exe` üretir.
+İki yol var; ikisi de `MERIS_0.3.0_x64-setup.exe` üretir.
 
 **A) GitHub (önerilen, bilgisayarınıza bir şey kurmadan)**
 1. Projeyi GitHub'a gönderin.

@@ -65,8 +65,8 @@ export default function MemorySection() {
 
   return (
     <>
-      <SectionHead code="F" title="Hafıza Yönetimi" desc="Hafıza kayıtlarını görüntüleme, arama, düzenleme ve silme. JARVIS'in sohbette otomatik kaydettikleri “OTOMATİK” olarak işaretlenir." />
-      <Notice testId="memory-ai-notice">Kayıtlar veritabanında kalıcı olarak saklanır ve JARVIS yapay zekâ sohbetinde her yanıtta bunları kullanır (mesajınızla eşleşenler önce).</Notice>
+      <SectionHead code="F" title="Hafıza Yönetimi" desc="Hafıza kayıtlarını görüntüleme, arama, düzenleme ve silme. MERIS'in sohbette otomatik kaydettikleri “OTOMATİK” olarak işaretlenir." />
+      <Notice testId="memory-ai-notice">Kayıtlar veritabanında kalıcı olarak saklanır ve MERIS yapay zekâ sohbetinde her yanıtta bunları kullanır (mesajınızla eşleşenler önce).</Notice>
       <div className="sc-stats">
         <Stat label="Hafıza kaydı" value={o?.entries_total ?? "—"} testId="memory-stat-entries" />
         <Stat label="Görev hafızası" value={o ? `${o.tasks_total}` : "—"} testId="memory-stat-tasks" />
@@ -101,7 +101,7 @@ export default function MemorySection() {
         <Card title="Konuşma geçmişi" aside={<span className="sc-dim mono">BU OTURUM · KALICI DEĞİL</span>} testId="memory-conversation-card">
           {conversation.length === 0 ? <Empty>Bu oturumda henüz konuşma yok.</Empty> : (
             <div className="sc-convo">
-              {conversation.slice(-12).map((m) => <p key={m.id}><b>{m.from === "user" ? "SEN" : "JARVIS"}</b> {m.text}</p>)}
+              {conversation.slice(-12).map((m) => <p key={m.id}><b>{m.from === "user" ? "SEN" : "MERIS"}</b> {m.text}</p>)}
             </div>
           )}
         </Card>

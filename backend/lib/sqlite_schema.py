@@ -166,6 +166,7 @@ def apply_schema(runtime: SQLiteRuntime, schema_path: str | Path | None = None) 
     sql = _repeatable_sql(path.read_text(encoding="utf-8"))
     with runtime.immediate_transaction() as connection:
         connection.executescript(sql)
+    migrations = apply_column_migrations(runtime)
 
     tables = table_names(runtime)
     missing = sorted(set(SCHEMA_TABLES) - set(tables))
@@ -178,7 +179,58 @@ def apply_schema(runtime: SQLiteRuntime, schema_path: str | Path | None = None) 
         "table_count": len(tables),
         "missing_tables": missing,
         "extra_tables": extra,
+        "column_migrations": migrations,
     }
+
+
+# Columns added after the source schema was frozen. Applied with ALTER TABLE so
+# existing databases keep their rows; the check makes it idempotent.
+COLUMN_MIGRATIONS = (
+    ("tasks", "user_id", "TEXT"),
+    ("agents", "expires_at", "TEXT"),
+)
+
+COLUMN_MIGRATION_INDEXES = (
+    ("tasks", "idx_tasks__user_created", '("user_id" ASC, "created_at" DESC)'),
+)
+
+
+def apply_column_migrations(runtime: SQLiteRuntime) -> dict[str, object]:
+    added: list[str] = []
+    backup: str | None = None
+    with runtime.connect() as connection:
+        pending = [
+            (table, column, declaration)
+            for table, column, declaration in COLUMN_MIGRATIONS
+            if column not in {row[1] for row in connection.execute(f'PRAGMA table_info("{table}")')}
+        ]
+    if pending:
+        backup = _backup_database(runtime)  # a copy of the database before the first schema change
+    with runtime.immediate_transaction() as connection:
+        for table, column, declaration in pending:
+            connection.execute(f'ALTER TABLE "{table}" ADD COLUMN "{column}" {declaration}')
+            added.append(f"{table}.{column}")
+        for table, name, fields in COLUMN_MIGRATION_INDEXES:
+            connection.execute(f'CREATE INDEX IF NOT EXISTS "{name}" ON "{table}" {fields}')
+    return {"added_columns": added, "backup": backup, "migration_index_count": len(COLUMN_MIGRATION_INDEXES)}
+
+
+def _backup_database(runtime: SQLiteRuntime) -> str:
+    """Copy the database next to itself (db/backups) before migrating, using the SQLite backup API."""
+    import sqlite3
+    from datetime import datetime
+
+    backup_dir = runtime.database_path.parent / "backups"
+    backup_dir.mkdir(parents=True, exist_ok=True)
+    target_path = backup_dir / f"pre-migration-{datetime.now().strftime('%Y%m%d-%H%M%S')}.sqlite3"
+    source = sqlite3.connect(runtime.database_path)
+    target = sqlite3.connect(target_path)
+    try:
+        source.backup(target)
+    finally:
+        target.close()
+        source.close()
+    return str(target_path)
 
 
 def table_names(runtime: SQLiteRuntime) -> list[str]:

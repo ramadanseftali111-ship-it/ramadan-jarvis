@@ -7,7 +7,7 @@ SetCompressor /SOLID lzma
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
 
-!define APPNAME "RAMADAN J.A.R.V.I.S."
+!define APPNAME "MERIS"
 !define EXE "JARVIS.exe"
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\RAMADAN-JARVIS"
 
@@ -21,8 +21,8 @@ BrandingText "${APPNAME} ${VERSION}"
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey /LANG=1055 "ProductName" "${APPNAME}"
 VIAddVersionKey /LANG=1055 "FileDescription" "${APPNAME} Kurulum"
-VIAddVersionKey /LANG=1055 "CompanyName" "Ramadan"
-VIAddVersionKey /LANG=1055 "LegalCopyright" "(c) 2026 Ramadan"
+VIAddVersionKey /LANG=1055 "CompanyName" "MERIS"
+VIAddVersionKey /LANG=1055 "LegalCopyright" "(c) 2026 MERIS"
 VIAddVersionKey /LANG=1055 "FileVersion" "${VERSION}"
 VIAddVersionKey /LANG=1055 "ProductVersion" "${VERSION}"
 
@@ -36,7 +36,7 @@ VIAddVersionKey /LANG=1055 "ProductVersion" "${VERSION}"
 !endif
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${EXE}"
-!define MUI_FINISHPAGE_RUN_TEXT "JARVIS'i şimdi başlat"
+!define MUI_FINISHPAGE_RUN_TEXT "MERIS'i şimdi başlat"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
@@ -59,7 +59,7 @@ Function .onInit
   Pop $0
 FunctionEnd
 
-Section "JARVIS" SecMain
+Section "MERIS" SecMain
   SetOutPath "$INSTDIR"
   File /r "${APPDIR}\*.*"
   WriteUninstaller "$INSTDIR\Kaldir.exe"
@@ -71,7 +71,7 @@ Section "JARVIS" SecMain
   ; Settings > Apps entry
   WriteRegStr HKCU "${UNINST_KEY}" "DisplayName" "${APPNAME}"
   WriteRegStr HKCU "${UNINST_KEY}" "DisplayVersion" "${VERSION}"
-  WriteRegStr HKCU "${UNINST_KEY}" "Publisher" "Ramadan"
+  WriteRegStr HKCU "${UNINST_KEY}" "Publisher" "MERIS"
   WriteRegStr HKCU "${UNINST_KEY}" "DisplayIcon" "$INSTDIR\${EXE},0"
   WriteRegStr HKCU "${UNINST_KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINST_KEY}" "UninstallString" '"$INSTDIR\Kaldir.exe"'

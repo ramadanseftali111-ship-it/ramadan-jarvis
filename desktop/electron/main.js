@@ -10,7 +10,7 @@ const path = require("path");
 const updater = require("./updater");
 const pkg = require("./package.json");
 
-app.setName("JARVIS");
+app.setName("MERIS");
 app.setAppUserModelId("com.ramadan.jarvis.desktop");
 const CONFIG = () => path.join(app.getPath("userData"), "config.json");
 const ICON = path.join(__dirname, "icon.ico");
@@ -36,7 +36,7 @@ const sameOrigin = (url) => { try { return new URL(url).origin === new URL(serve
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1440, height: 900, minWidth: 960, minHeight: 600, backgroundColor: "#030712", icon: ICON, title: "RAMADAN J.A.R.V.I.S.", show: false,
+    width: 1440, height: 900, minWidth: 960, minHeight: 600, backgroundColor: "#030712", icon: ICON, title: "MERIS", show: false,
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   });
   win.once("ready-to-show", () => win.show());
@@ -72,8 +72,8 @@ function openExternal(url) {
 
 async function offline(desc, url) {
   const r = await dialog.showMessageBox(win, {
-    type: "warning", title: "JARVIS sunucusuna ulaşılamadı", buttons: ["Tekrar dene", "Sunucu adresini değiştir", "Kapat"], defaultId: 0, cancelId: 2,
-    message: "JARVIS sunucusuna bağlanılamadı.", detail: `${url}\n${desc}\n\nİnternet bağlantınızı ve sunucu adresini kontrol edin.`,
+    type: "warning", title: "MERIS sunucusuna ulaşılamadı", buttons: ["Tekrar dene", "Sunucu adresini değiştir", "Kapat"], defaultId: 0, cancelId: 2,
+    message: "MERIS sunucusuna bağlanılamadı.", detail: `${url}\n${desc}\n\nİnternet bağlantınızı ve sunucu adresini kontrol edin.`,
   });
   if (r.response === 0) win.loadURL(serverUrl());
   else if (r.response === 1) openSettings();
@@ -110,7 +110,7 @@ async function officialRelease() {
 }
 ipcMain.handle("about:get", async () => ({ version: app.getVersion(), server: serverUrl(), electron: process.versions.electron, ...(await officialRelease()) }));
 ipcMain.handle("about:verify", async () => {
-  const pick = await dialog.showOpenDialog(aboutWin || win, { title: "Doğrulanacak kurulum dosyası", properties: ["openFile"], filters: [{ name: "JARVIS kurulum dosyası", extensions: ["exe"] }] });
+  const pick = await dialog.showOpenDialog(aboutWin || win, { title: "Doğrulanacak kurulum dosyası", properties: ["openFile"], filters: [{ name: "MERIS kurulum dosyası", extensions: ["exe"] }] });
   if (pick.canceled || !pick.filePaths[0]) return null;
   const file = pick.filePaths[0];
   const name = path.basename(file);
@@ -147,7 +147,7 @@ async function checkForUpdates({ silent }) {
   }
   const m = res.latest;
   if (silent && Notification.isSupported()) {
-    const n = new Notification({ title: "JARVIS · Yeni sürüm mevcut", body: `${m.version} sürümü hazır. Güncellemek için tıklayın.`, icon: ICON });
+    const n = new Notification({ title: "MERIS · Yeni sürüm mevcut", body: `${m.version} sürümü hazır. Güncellemek için tıklayın.`, icon: ICON });
     n.on("click", () => promptUpdate(m));
     n.show();
     return;
@@ -158,7 +158,7 @@ async function checkForUpdates({ silent }) {
 async function promptUpdate(m) {
   const r = await dialog.showMessageBox(win, {
     type: "info", title: "Yeni sürüm mevcut", buttons: ["Güncelle", "İndirme sayfasını aç", "Daha sonra"], defaultId: 0, cancelId: 2,
-    message: `JARVIS ${m.version} sürümü mevcut (şu an ${app.getVersion()}).`,
+    message: `MERIS ${m.version} sürümü mevcut (şu an ${app.getVersion()}).`,
     detail: `${m.notes || ""}\n\nHafızanız, ayarlarınız ve kullanıcı verileriniz sunucuda ve %APPDATA%\\JARVIS klasöründe korunur; güncelleme yalnızca program dosyalarını değiştirir.`.trim(),
   });
   if (r.response === 0) return installUpdate(m);
@@ -170,7 +170,7 @@ async function installUpdate(m) {
   try {
     const file = await updater.downloadVerified(serverUrl(), m, path.join(os.tmpdir(), "JARVIS-update"), (p) => win && win.setProgressBar(Math.min(p, 1)));
     win.setProgressBar(-1);
-    await dialog.showMessageBox(win, { type: "info", title: "Güncelleme hazır", buttons: ["Kur ve yeniden başlat"], message: "İndirme doğrulandı (SHA-256).", detail: "JARVIS kapanacak, güncelleme kurulacak ve uygulama kendiliğinden yeniden açılacak." });
+    await dialog.showMessageBox(win, { type: "info", title: "Güncelleme hazır", buttons: ["Kur ve yeniden başlat"], message: "İndirme doğrulandı (SHA-256).", detail: "MERIS kapanacak, güncelleme kurulacak ve uygulama kendiliğinden yeniden açılacak." });
     spawn(file, ["/S", "/UPDATE"], { detached: true, stdio: "ignore", windowsHide: false }).unref();
     app.quit();
   } catch (e) {
@@ -196,7 +196,7 @@ async function manualUpdate(m) {
 
 function buildMenu() {
   return Menu.buildFromTemplate([
-    { label: "JARVIS", submenu: [
+    { label: "MERIS", submenu: [
       { label: "Yenile", accelerator: "CmdOrCtrl+R", click: () => win && win.reload() },
       { label: "Sunucu Adresi…", click: openSettings },
       { type: "separator" },

@@ -24,7 +24,7 @@ export default function DiagnosticsSection({ onJump }: { onJump: (id: string) =>
   const list = pending.isError ? [] : pending.data ?? [];
   return (
     <>
-      <SectionHead code="R" title="Sistem Denetimi" desc="JARVIS kendi sistemini gerçek isteklerle test eder, güvenli sorunları kendisi onarır, diğerleri için onayınızı ister." />
+      <SectionHead code="R" title="Sistem Denetimi" desc="MERIS kendi sistemini gerçek isteklerle test eder, güvenli sorunları kendisi onarır, diğerleri için onayınızı ister." />
       <Notice testId="diagnostics-how-notice">Ana ekranda “Sistemde çalışmayan bir şey var mı?” diye sorduğunuzda da aynı denetim çalışır. Ayarları doğal dille de değiştirebilirsiniz: “sesimi kadın sesi yap”, “konuşma hızını 1.2x yap”. Kişisel ayarlar hemen uygulanır; sistem ayarları ve silme işlemleri onay ister.</Notice>
       {!admin && <Notice tone="warn" testId="diagnostics-admin-only">Sistem denetimini yalnızca yönetici başlatabilir ve raporlarını görebilir. Kendi onay bekleyen işlemleriniz aşağıda listelenir.</Notice>}
       {admin && <div className="sc-actions" style={{ justifyContent: "flex-start" }}>

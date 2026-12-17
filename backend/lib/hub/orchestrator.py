@@ -80,7 +80,7 @@ async def ai_plan(message: str, ready: dict[str, list[str]]) -> list[PlanStep] |
     if not cands or not ready:
         return None
     menu = "\n".join(f"- {s} ({AGENTS[s]['name']}): " + ", ".join(f"{o} = {op_def(s, o).name}" for o in ops) for s, ops in ready.items())
-    system = ("Sen RAMADAN J.A.R.V.I.S.'in görev planlayıcısısın. Kullanıcının isteğini yalnızca aşağıdaki HAZIR ajan işlemleriyle karşıla. "
+    system = ("Sen MERIS'in görev planlayıcısısın. Kullanıcının isteğini yalnızca aşağıdaki HAZIR ajan işlemleriyle karşıla. "
               'Sadece JSON döndür: {"steps":[{"agent_slug":"...","op":"...","input":{},"reason":"kısa"}]}. En fazla 6 adım. '
               "orders.lookup için input {\"query\": \"sipariş no veya müşteri\"}, content.draft için {\"topic\": \"...\"}. Uygun işlem yoksa steps boş.\n\nHAZIR İŞLEMLER:\n" + menu)
     for d, m, _t in cands[:2]:
@@ -110,7 +110,7 @@ async def report(message: str, tasks: list[dict]) -> str:
     cands = await _llm_doc()
     for d, m, _t in cands[:2]:
         try:
-            return redact((await complete(d, m, "Sen JARVIS'sin. Uzman ajanlarının sonuçlarını kullanıcıya sesli, doğal Türkçe ile en fazla 5 cümlede raporla. "
+            return redact((await complete(d, m, "Sen MERIS'sin. Uzman ajanlarının sonuçlarını kullanıcıya sesli, doğal Türkçe ile en fazla 5 cümlede raporla. "
                                           "Rakamları koru, uydurma, markdown kullanma. Başarısız veya onay bekleyenleri açıkça söyle.",
                                           [{"role": "user", "content": f"İstek: {message}\nSonuçlar: {plain}"}], timeout=25, source="hub")).strip())[0]
         except LlmError:
@@ -140,7 +140,7 @@ async def orchestrate(message: str, user: dict, wait_seconds: int) -> tuple[bool
             refused.append(f"{AGENTS[s.agent_slug]['name']}: {exc}")
     run.task_ids = ids
     HubSQLiteRepository(get_auth_repository().runtime).append_hub_run(run.model_dump(mode="json"))
-    await en.log("jarvis.dispatched", f"JARVIS görevi dağıttı ({planner}): " + ", ".join(f"{s.agent_slug}/{s.op}" for s in plan))
+    await en.log("jarvis.dispatched", f"MERIS görevi dağıttı ({planner}): " + ", ".join(f"{s.agent_slug}/{s.op}" for s in plan))
     tasks = await en.wait_for(ids, wait_seconds) if ids else []
     reply = await report(message, tasks) if tasks else ""
     if refused:

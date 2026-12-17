@@ -7,8 +7,9 @@ One backend, two modes (same API, same data model, same accounts schema):
 
 import os
 
-APP_NAME = "RAMADAN J.A.R.V.I.S."
-APP_VERSION = "0.3.0"
+APP_NAME = "MERIS"
+# The desktop shell passes its bundle version (--app-version) so this always matches tauri.conf.json.
+APP_VERSION = os.environ.get("JARVIS_APP_VERSION") or "0.3.0"
 API_VERSION = 1  # bump only on breaking API changes; desktop, cloud and future mobile clients compare it
 
 
@@ -31,3 +32,17 @@ def trust_proxy() -> bool:
 
 def cookie_secure() -> bool:
     return _flag("JARVIS_COOKIE_SECURE", True)
+
+
+def production_warnings() -> list[str]:
+    """Misconfigurations that are harmless for a desktop but risky on a central server."""
+    if is_desktop():
+        return []
+    issues: list[str] = []
+    if not cookie_secure():
+        issues.append("JARVIS_COOKIE_SECURE=false: oturum çerezleri düz HTTP üzerinden gönderilir")
+    if not [o for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()]:
+        issues.append("CORS_ORIGINS boş: tarayıcı istemcileri kaynak kontrolünden reddedilecek")
+    if os.environ.get("JARVIS_TRUST_PROXY", "").strip().lower() in {"0", "false", "no"}:
+        issues.append("JARVIS_TRUST_PROXY=false: ters proxy arkasında istemci IP'leri ve host doğrulaması yanlış olur")
+    return issues

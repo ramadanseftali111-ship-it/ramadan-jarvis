@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MERIS - İndir</title>
+  <style>
+    :root { --bg: #02060d; --panel: rgba(10, 22, 38, .85); --cyan: #22d3ee; --text: #e0f2fe; --muted: #7c94ab; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; color: var(--text);
+           background: radial-gradient(circle at 50% 20%, #0a1a2c 0%, var(--bg) 60%);
+           font-family: "Segoe UI", system-ui, sans-serif; }
+    main { width: min(680px, 92vw); padding: 40px 0; }
+    h1 { font-weight: 600; letter-spacing: .06em; margin: 0 0 6px; }
+    h1 span { color: var(--cyan); }
+    p.lead { color: var(--muted); margin: 0 0 28px; }
+    .card { background: var(--panel); border: 1px solid rgba(34, 211, 238, .22); border-radius: 12px; padding: 26px; }
+    .primary { display: inline-flex; align-items: center; gap: 10px; padding: 13px 22px; border-radius: 9px;
+               background: var(--cyan); color: #02121a; font-weight: 700; text-decoration: none; }
+    .primary[aria-disabled="true"] { background: #1e3a4a; color: var(--muted); pointer-events: none; }
+    .hint { margin-top: 10px; font-size: 13px; color: var(--muted); }
+    ul { list-style: none; padding: 0; margin: 22px 0 0; }
+    li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0;
+         border-top: 1px solid rgba(148, 163, 184, .12); font-size: 14px; }
+    li a { color: var(--cyan); text-decoration: none; }
+    li.unavailable span { color: var(--muted); }
+    footer { margin-top: 18px; font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>MERIS</h1>
+  <p class="lead">Windows masaüstü yapay zekâ asistanı · v0.3.1</p>
+
+  <section class="card">
+    <a id="primary" class="primary" href="https://github.com/ramadanseftali111-ship-it/ramadan-jarvis/releases/latest">İndir</a>
+    <p id="detected" class="hint"></p>
+
+    <ul id="platforms">
+      <li data-os="windows"><strong>Windows 10/11 (x64)</strong><a href="https://github.com/ramadanseftali111-ship-it/ramadan-jarvis/releases/latest/download/RAMADAN.JARVIS_0.3.1_x64-setup.exe">Setup.exe</a></li>
+      <li data-os="macos" class="unavailable"><strong>macOS</strong><span>Henüz yayınlanmadı</span></li>
+      <li data-os="linux" class="unavailable"><strong>Linux</strong><span>Henüz yayınlanmadı</span></li>
+    </ul>
+
+    <footer>Tüm sürümler: <a href="https://github.com/ramadanseftali111-ship-it/ramadan-jarvis/releases">GitHub Releases</a> · Kurulum yönetici hakkı gerektirmez · Masaüstü kısayolu oluşturulur</footer>
+  </section>
+</main>
+<script>
+  // Pure and testable: maps a user-agent string to one of our platforms.
+  function pickPlatform(ua) {
+    const s = String(ua || "").toLowerCase();
+    if (s.includes("windows")) return "windows";
+    if (s.includes("mac os") || s.includes("macintosh")) return "macos";
+    if (s.includes("linux") || s.includes("x11")) return "linux";
+    return "unknown";
+  }
+
+  function apply() {
+    const platform = pickPlatform(navigator.userAgent);
+    const labels = { windows: "Windows algılandı", macos: "macOS algılandı", linux: "Linux algılandı", unknown: "İşletim sistemi algılanamadı" };
+    const items = document.querySelectorAll("#platforms li");
+    let primaryHref = "https://github.com/ramadanseftali111-ship-it/ramadan-jarvis/releases/latest";
+    items.forEach((li) => {
+      if (li.dataset.os === platform) {
+        const link = li.querySelector("a");
+        if (link) {
+          primaryHref = link.href;
+          link.textContent = "Önerilen indirme";
+        }
+      }
+    });
+    const primary = document.getElementById("primary");
+    primary.href = primaryHref;
+    const available = platform === "windows";
+    primary.setAttribute("aria-disabled", String(!available));
+    primary.textContent = available ? "Windows için İndir" : `${labels[platform]} - bu platform için paket henüz yok`;
+    document.getElementById("detected").textContent = `Sisteminiz: ${labels[platform]}`;
+  }
+
+  window.pickPlatform = pickPlatform; // exposed for automated checks
+  if (typeof navigator !== "undefined") apply();
+</script>
+</body>
+</html>

@@ -79,7 +79,7 @@ async def answer_model_question(user: dict) -> tuple[str, str | None]:
             break
         except LlmError:
             continue
-    persona = "Model değişse de ben aynı Jarvis'im; adım, karakterim, konuşma tarzım ve hafızam değişmez."
+    persona = "Model değişse de ben aynı MERIS'im; adım, karakterim, konuşma tarzım ve hafızam değişmez."
     if not served:
         last = ModelUsageSQLiteRepository(get_auth_repository().runtime).latest_verified(user["id"])
         tail = f" Son doğrulanan yanıtım {last['provider_name']} üzerinden {last['served_model']} modelindendi ({last['at']:%d.%m %H:%M} UTC)." if last else ""

@@ -231,7 +231,7 @@ export default function PlatformDetail() {
                 </div>
               </header>
               <ConnectionSection p={p} admin={admin} />
-              {agent ? <AgentSection agent={agent} admin={admin} /> : <Notice testId="platform-no-agent">Bu platformun uzman ajanı yok; bağlantı ileride eklentiler ve JARVIS tarafından kullanılabilir.</Notice>}
+              {agent ? <AgentSection agent={agent} admin={admin} /> : <Notice testId="platform-no-agent">Bu platformun uzman ajanı yok; bağlantı ileride eklentiler ve MERIS tarafından kullanılabilir.</Notice>}
             </div>
           )}
         </main>

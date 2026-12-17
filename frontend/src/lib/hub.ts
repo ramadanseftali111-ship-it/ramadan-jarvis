@@ -125,7 +125,7 @@ export const TASK_LABEL: Record<HubTaskStatus, string> = { queued: "Sırada", ru
 export const TASK_CHIP: Record<HubTaskStatus, "ok" | "warn" | "off" | "error" | "info"> = { queued: "info", running: "info", awaiting_approval: "warn", succeeded: "ok", failed: "error", cancelled: "off", rejected: "off" };
 export const METHOD_LABEL: Record<Method, string> = { api: "API", oauth: "OAuth 2.0", rest: "REST / HTTP", webhook: "Webhook", url: "URL", browser: "Tarayıcı otomasyonu", desktop: "Windows masaüstü", internal: "Dahili" };
 export const RISK_LABEL: Record<Risk, string> = { low: "Düşük", medium: "Orta", high: "Yüksek", critical: "Kritik" };
-export const ORIGIN_LABEL: Record<HubTask["origin"], string> = { user: "Kullanıcı", jarvis: "JARVIS", schedule: "Zamanlayıcı", webhook: "Webhook", handoff: "Ajan devri" };
+export const ORIGIN_LABEL: Record<HubTask["origin"], string> = { user: "Kullanıcı", jarvis: "MERIS", schedule: "Zamanlayıcı", webhook: "Webhook", handoff: "Ajan devri" };
 
 /** Agent state shown to the user: an agent on a disconnected platform is on standby, whatever its stored state is. */
 export function agentBadge(card: Pick<PlatformCard, "agent_slug" | "agent_state" | "status">): { label: string; tone: "ok" | "warn" | "off" | "error" | "info" } {

@@ -30,7 +30,7 @@ SECTIONS = [
         direct="REST API, webhook, OAuth ve görev şemaları için ortak bir adapter arayüzü kurulabilir.",
         integration="Google, Firebase, kargo, CRM ve reklam kanalları kendi kimlik doğrulama akışlarıyla bağlanır.",
         external="Bazı servisler ücretli plan, rate limit ve uygulama incelemesi gerektirir.",
-        custom="Jarvis'in eklentiyi keşfetmesi, yetki kapsamını anlaması ve hata toleransı özel yazılımdır.",
+        custom="MERIS'in eklentiyi keşfetmesi, yetki kapsamını anlaması ve hata toleransı özel yazılımdır.",
         limits="Her servis aynı veri kalitesini veya webhook garantisini sunmaz; değişen API'ler izlenmelidir.",
         bullets=["Manifest tabanlı yetenek kaydı", "OAuth kapsamı ve secret vault", "Webhook + polling fallback", "Versiyonlama ve kapatma anahtarı"],
         recommendation="Eklentileri önce salt-okunur izinlerle başlatıp yazma izinlerini ayrı onaya bağlayın.", cost="Orta · Servis başına bakım yükü"),
@@ -46,14 +46,14 @@ SECTIONS = [
         recommendation="İlk milestone sadece okuma + önizleme olsun; yazma ve process kontrolü sonradan açılmalı.", cost="Orta-yüksek · Windows güvenlik testi şart"),
     ReportSection(
         slug="self-improvement", number=4, title="Kendini Geliştirme", eyebrow="GÜVENLİ EVRİM", score=61,
-        feasibility="Seviye 4 · Sandbox gerekli", summary="Jarvis kod önerip test çalıştırabilir; üretime alma kararı her zaman insan kontrollü kalmalıdır.",
+        feasibility="Seviye 4 · Sandbox gerekli", summary="MERIS kod önerip test çalıştırabilir; üretime alma kararı her zaman insan kontrollü kalmalıdır.",
         direct="Dosya inceleme, issue planlama, patch önerisi ve test raporu üretimi yapılabilir.",
         integration="Sandbox container, branch/PR akışı ve CI testleri geliştirme döngüsüne eklenir.",
         external="CI dakika limitleri, sandbox çalıştırma ve model kullanım maliyetleri oluşabilir.",
         custom="Kod değişikliği onay akışı, diff inceleme, rollback ve policy engine özel yazılımdır.",
         limits="Tam otonom self-rewriting güvenli değildir; bilinmeyen yan etki ve credential sızıntısı riski vardır.",
         bullets=["Plan → patch → test döngüsü", "İzole çalışma alanı", "İnsan onaylı merge", "Otomatik rollback"],
-        recommendation="Jarvis kodu kendi başına deploy etmesin; PR açsın, kanıt üretsin ve onay beklesin.", cost="Yüksek · Sandbox + CI + gözden geçirme"),
+        recommendation="MERIS kodu kendi başına deploy etmesin; PR açsın, kanıt üretsin ve onay beklesin.", cost="Yüksek · Sandbox + CI + gözden geçirme"),
     ReportSection(
         slug="ecommerce", number=5, title="E-Ticaret Otomasyonu", eyebrow="OPERASYON MERKEZİ", score=83,
         feasibility="Seviye 2 · Entegrasyon gerekli", summary="Sipariş, müşteri teyidi, kargo ve reklam araştırması tek bir olay omurgasında birleştirilebilir.",
@@ -97,7 +97,7 @@ SECTIONS = [
 ]
 
 ARCHITECTURE_NODES = [
-    ArchitectureNode(id="hud", title="RAMADAN HUD", subtitle="React / TypeScript", kind="surface"),
+    ArchitectureNode(id="hud", title="MERIS HUD", subtitle="React / TypeScript", kind="surface"),
     ArchitectureNode(id="api", title="ORKESTRASYON", subtitle="FastAPI + Policy Engine", kind="core"),
     ArchitectureNode(id="memory", title="HAFIZA", subtitle="SQLite + Vektör katmanı", kind="data"),
     ArchitectureNode(id="plugins", title="YETENEK KAYDI", subtitle="Manifest + Adapter", kind="core"),
@@ -134,7 +134,7 @@ SERVICES = [
 ]
 
 REPORT = ReportEnvelope(
-    title="RAMADAN J.A.R.V.I.S.",
+    title="MERIS",
     subtitle="Kişisel yapay zekâ sistemi · teknik fizibilite komuta merkezi",
     generated_at="2026-04-16T21:45:00Z",
     overall_score=88,

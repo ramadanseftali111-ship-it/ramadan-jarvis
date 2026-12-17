@@ -43,6 +43,8 @@ load_dotenv(ROOT_DIR / '.env')
 # SQLite data access for the desktop application
 from lib.audit import record
 from lib.auth_store import cleanup_auth_loop, get_auth_repository
+from lib.config import production_warnings
+from lib.http_security import SecurityHeadersMiddleware
 from lib.security import allowed_origins, client_ip, ensure_admin, origin_allowed, require_admin, require_user
 
 
@@ -50,6 +52,8 @@ async def _bootstrap() -> None:
     from lib.hub import netguard
     if netguard.test_allow_env_set():  # ignored outside pytest anyway (fail-closed); flag the misconfiguration loudly
         logging.getLogger(__name__).error("HUB_NETGUARD_TEST_ALLOW is set in the server environment; it is IGNORED outside tests. Remove it.")
+    for _issue in production_warnings():
+        logging.getLogger(__name__).warning("Sunucu yapılandırma uyarısı: %s", _issue)
     # MongoDB startup seeding and index creation are removed.
     await ensure_instance()
     await ensure_admin()
@@ -58,16 +62,20 @@ async def _bootstrap() -> None:
 # Startup runs before the yield, shutdown after it. Add your own setup/teardown here.
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    from lib.backup import backup_loop
+
     app.state.index_task = asyncio.create_task(_bootstrap())  # background: a big index build must not block boot
     app.state.hub_worker = asyncio.create_task(hub_worker_loop())  # expert-agent task queue + scheduler
     app.state.auth_cleanup = asyncio.create_task(cleanup_auth_loop())
+    app.state.backup_task = asyncio.create_task(backup_loop(get_auth_repository().runtime))
     yield
-    if app.state.auth_cleanup is not None:
-        app.state.auth_cleanup.cancel()
-        try:
-            await app.state.auth_cleanup
-        except asyncio.CancelledError:
-            pass
+    for task in (app.state.auth_cleanup, app.state.backup_task):
+        if task is not None:
+            task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
     app.state.hub_worker.cancel()
 
 
@@ -113,6 +121,8 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
     allow_headers=["Content-Type", "X-CSRF-Token", "X-Enrollment-Key", "X-Agent-Token"],
 )
+# Outermost middleware: every response (including CORS/error responses) carries the baseline headers.
+app.add_middleware(SecurityHeadersMiddleware)
 
 
 @app.middleware("http")

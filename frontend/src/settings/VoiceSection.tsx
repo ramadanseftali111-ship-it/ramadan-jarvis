@@ -9,7 +9,7 @@ import { voiceInputSupport } from "@/lib/voiceInput";
 import { Card, Chip, Notice, Row, SaveBar, SectionHead, Toggle } from "@/settings/ui";
 import { ElevenLabsCard } from "@/settings/RegistrySections";
 
-const SAMPLE = "Merhaba Ramadan. Ben J.A.R.V.I.S. Bugün senin için görevleri takip ediyorum. Hazır olduğunda başlayabiliriz.";
+const SAMPLE = "Merhaba. Ben MERIS. Bugün senin için görevleri takip ediyorum. Hazır olduğunda başlayabiliriz.";
 
 // ---------------- H. Ses Ayarları ----------------
 export function VoiceSection({ bundle }: { bundle: SettingsBundle }) {
@@ -60,7 +60,7 @@ export function VoiceSection({ bundle }: { bundle: SettingsBundle }) {
       <SectionHead code="H" title="Ses Ayarları" desc="Kadın ve erkek doğal Türkçe sesler, konuşma hızı, ses tonu, ses seviyesi ve mikrofon." />
       <div className="sc-grid">
         <Card title="Ses motoru" wide testId="voice-engine-card" aside={<Chip state={form.voice_reply ? "ok" : "off"} testId="voice-reply-status">{form.voice_reply ? (openai ? "AÇIK · DOĞAL SES" : form.engine === "elevenlabs" ? "AÇIK · ELEVENLABS" : "AÇIK · TARAYICI SESİ") : "SESLİ YANIT KAPALI"}</Chip>}>
-          <Row label="Sesli yanıt" hint="JARVIS'in cevapları sesli okunur">
+          <Row label="Sesli yanıt" hint="MERIS'in cevapları sesli okunur">
             <Toggle checked={form.voice_reply} onChange={(v) => set("voice_reply", v)} testId="voice-reply-switch" label="Sesli yanıt" />
           </Row>
           <Row label="Ses kaynağı" hint={openai ? "OpenAI doğal sesleri: Emergent anahtarı veya Yapay Zekâ ayarlarına eklenen OpenAI anahtarı gerekir" : form.engine === "elevenlabs" ? "ElevenLabs hesabınızın sesleri (çalışmazsa doğal sese döner)" : "Cihazınızda yüklü sesler (ücretsiz)"}>
@@ -120,7 +120,7 @@ export function VoiceSection({ bundle }: { bundle: SettingsBundle }) {
               {mics.map((m) => <option key={m.deviceId} value={m.deviceId}>{m.label || "Adsız mikrofon"}</option>)}
             </select>
           )}
-          <Row label="Sürekli dinleme (uygulama açılınca)" hint="Mikrofon açık kalır; yalnızca 'Jarvis' ile başlayan cümleler komut olur. Kapalıyken hiç dinlenmez. Ana ekrandaki mikrofon düğmesi de bunu açıp kapatır.">
+          <Row label="Sürekli dinleme (uygulama açılınca)" hint="Mikrofon açık kalır; yalnızca 'MERIS' ile başlayan cümleler komut olur. Kapalıyken hiç dinlenmez. Ana ekrandaki mikrofon düğmesi de bunu açıp kapatır.">
             <Toggle checked={form.always_listen} onChange={(v) => set("always_listen", v)} testId="voice-always-listen-switch" label="Sürekli dinleme" />
           </Row>
           <Row label="Sesli komut (konuşarak)" hint={voiceInputSupport() || "Tarayıcının ses tanıması (Chrome/Edge). Konuşma tanıma sırasında ses tarayıcının hizmetine (Google/Microsoft) gider."}>

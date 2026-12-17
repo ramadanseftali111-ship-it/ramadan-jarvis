@@ -26,7 +26,7 @@ a = Analysis(
     # tiktoken discovers namespace plugins with pkgutil; keep the plugin source on disk.
     datas=collect_data_files("tzdata") + collect_data_files("litellm") + collect_data_files("tiktoken_ext", include_py_files=True, excludes=["**/__pycache__"]) + copy_metadata("litellm") + copy_metadata("openai") + [(str(ROOT / "architecture" / "sqlite_validation" / "source_schema.sql"), "architecture/sqlite_validation")],  # Windows has no IANA time-zone database for zoneinfo
     hiddenimports=backend_modules() + collect_submodules("uvicorn") + collect_submodules("httpx") + collect_submodules("cryptography") + collect_submodules("litellm", filter=lambda name: name != "litellm.proxy" and not name.startswith("litellm.proxy.")) + ["argon2", "_argon2_cffi_bindings", "tzdata", "multipart", "psutil", "tiktoken_ext.openai_public"],
-    excludes=["pandas", "numpy", "pytest", "tkinter", "tests"],
+    excludes=["pandas", "numpy", "pytest", "tkinter", "tests", "boto3", "botocore"],
     noarchive=False,
 )
 pyz = PYZ(a.pure)

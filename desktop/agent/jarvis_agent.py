@@ -279,11 +279,11 @@ def op_browser_open(cfg: dict, inp: dict, approved: bool, spawn: bool = True) ->
     try:
         import playwright  # noqa: F401
     except ImportError as exc:  # fail closed: the default browser is outside NetGuard, so it is never used
-        raise PermissionError("Güvenli JARVIS penceresi için Playwright gerekli (pip install playwright && python -m playwright install chromium)") from exc
+        raise PermissionError("Güvenli MERIS penceresi için Playwright gerekli (pip install playwright && python -m playwright install chromium)") from exc
     if spawn:
         flags = {"creationflags": 0x00000008 | 0x00000200} if os.name == "nt" else {"start_new_session": True}  # DETACHED_PROCESS | NEW_PROCESS_GROUP
         subprocess.Popen([sys.executable, os.path.abspath(__file__), "_window", final], close_fds=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **flags)
-    return {"message": f"{final} JARVIS güvenli penceresinde açıldı (NetGuard korumalı)", "url": final}
+    return {"message": f"{final} MERIS güvenli penceresinde açıldı (NetGuard korumalı)", "url": final}
 
 
 def op_app_open(cfg: dict, inp: dict, approved: bool) -> dict:
@@ -324,13 +324,30 @@ def op_panel_read(cfg: dict, url: str, report) -> dict:
 
 
 def run(cfg: dict) -> None:
+    # Windows konsolları (ör. cp1254) Türkçe karakterleri veya "→" oku kodlayamayabilir.
+    # Çökmek yerine değiştir; reconfigure desteklemeyen ortamlarda sessizce devam et.
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError, OSError):
+            pass
     base = cfg["server"].rstrip("/") + f"/api/hub/desktop/{cfg['agent_id']}"
     h = {"X-Agent-Token": cfg["token"]}
-    print(f"JARVIS Windows ajanı {VERSION} çalışıyor → {cfg['server']} (Ctrl+C ile durdur)")
+
+    def _apply_token_renewal(response: httpx.Response) -> None:
+        renewed = response.headers.get("X-Agent-Token-Renewed")
+        if renewed:
+            cfg["token"] = renewed
+            h["X-Agent-Token"] = renewed
+            save(cfg)
+            print("  ↻ ajan belirteci yenilendi")
+
+    print(f"MERIS Windows ajanı {VERSION} çalışıyor → {cfg['server']} (Ctrl+C ile durdur)")
     with httpx.Client(timeout=30) as c:
         while True:
             try:
                 r = c.post(f"{base}/claim", headers=h)
+                _apply_token_renewal(r)
                 if r.status_code == 401:
                     sys.exit("Ajan belirteci geçersiz veya iptal edildi. Yeniden kayıt olun.")
                 task = r.json().get("task") if r.status_code == 200 else None
@@ -341,29 +358,38 @@ def run(cfg: dict) -> None:
                 print(f"→ görev {task['op']} ({task['agent']})")
 
                 def report(pct: int, note: str) -> None:
-                    c.post(f"{base}/tasks/{tid}/progress", headers=h, json={"progress": pct, "note": note})
+                    try:
+                        rr = c.post(f"{base}/tasks/{tid}/progress", headers=h, json={"progress": pct, "note": note})
+                        _apply_token_renewal(rr)
+                    except httpx.HTTPError:
+                        pass
 
                 body: dict
                 try:
                     op, inp = task["op"], task.get("input") or {}
+                    report(15, "Görev alındı")
                     if op == "files.list":
                         payload = op_files_list(cfg, inp)
                     elif op == "files.read":
                         payload = op_files_read(cfg, inp)
                     elif op == "browser.open":
+                        report(40, "Güvenli tarayıcı penceresi hazırlanıyor")
                         payload = op_browser_open(cfg, inp, task.get("approved", False))
                     elif op == "app.open":
+                        report(40, "Uygulama başlatılıyor")
                         payload = op_app_open(cfg, inp, task.get("approved", False))
                     elif op in ("panel.read", "site.inspect"):
                         payload = op_panel_read(cfg, inp.get("url") or task.get("url", ""), report)
                     else:
                         raise ValueError(f"Bu ajan '{op}' işlemini desteklemiyor")
+                    report(90, "Sonuç gönderiliyor")
                     body = {"ok": True, "payload": payload}
                 except NeedsUser as exc:
                     body = {"ok": False, "needs_user": True, "error": str(exc)}
                 except Exception as exc:
                     body = {"ok": False, "error": f"{type(exc).__name__}: {str(exc).strip().splitlines()[0][:300] if str(exc).strip() else ''}"}
-                c.post(f"{base}/tasks/{tid}/result", headers=h, json=body)
+                rr = c.post(f"{base}/tasks/{tid}/result", headers=h, json=body)
+                _apply_token_renewal(rr)
                 print(f"  ← {'tamam' if body.get('ok') else body.get('error')}")
             except httpx.HTTPError as exc:
                 print(f"Sunucuya ulaşılamadı ({type(exc).__name__}); 10 sn sonra tekrar")
@@ -371,7 +397,7 @@ def run(cfg: dict) -> None:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="RAMADAN J.A.R.V.I.S. Windows ajanı")
+    ap = argparse.ArgumentParser(description="MERIS Windows ajanı")
     sub = ap.add_subparsers(dest="cmd", required=True)
     reg = sub.add_parser("register")
     reg.add_argument("--server", required=True)

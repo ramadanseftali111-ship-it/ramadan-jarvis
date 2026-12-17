@@ -42,12 +42,12 @@ class AgentsSQLiteRepository:
         }
         with self.runtime.immediate_transaction() as connection:
             connection.execute(
-                "INSERT INTO agents(id,name,hostname,os_version,agent_version,registered_at,last_heartbeat_at,heartbeat_count,control_enabled,revoked,revoked_at,token_hash,enrollment_id,hub_last_poll_at) "
-                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "INSERT INTO agents(id,name,hostname,os_version,agent_version,registered_at,last_heartbeat_at,heartbeat_count,control_enabled,revoked,revoked_at,token_hash,enrollment_id,hub_last_poll_at,expires_at) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (agent["id"], agent["name"], agent["hostname"], agent["os_version"], agent["agent_version"],
                  self._text(values["registered_at"]), self._text(values["last_heartbeat_at"]), agent["heartbeat_count"],
                  int(agent["control_enabled"]), int(agent.get("revoked", False)), self._text(values["revoked_at"]),
-                 agent["token_hash"], agent["enrollment_id"], None),
+                 agent["token_hash"], agent["enrollment_id"], None, agent.get("expires_at")),
             )
 
     def get_agent(self, agent_id: str) -> dict | None:
@@ -79,9 +79,18 @@ class AgentsSQLiteRepository:
             cursor = connection.execute("UPDATE agents SET revoked=1,revoked_at=?,token_hash='' WHERE id=?", (at, agent_id))
             return cursor.rowcount == 1
 
-    def rotate_token(self, agent_id: str, token_hash: str) -> bool:
+    def rotate_token(self, agent_id: str, token_hash: str, expires_at: str | None = None) -> bool:
         with self.runtime.immediate_transaction() as connection:
-            cursor = connection.execute("UPDATE agents SET token_hash=? WHERE id=?", (token_hash, agent_id))
+            cursor = connection.execute("UPDATE agents SET token_hash=?, expires_at=? WHERE id=?", (token_hash, expires_at, agent_id))
+            return cursor.rowcount == 1
+
+    def renew_token(self, agent_id: str, old_hash: str, new_hash: str, expires_at: str) -> bool:
+        """Atomic compare-and-swap: only the holder of the current token can renew it."""
+        with self.runtime.immediate_transaction() as connection:
+            cursor = connection.execute(
+                "UPDATE agents SET token_hash=?, expires_at=? WHERE id=? AND token_hash=?",
+                (new_hash, expires_at, agent_id, old_hash),
+            )
             return cursor.rowcount == 1
 
     def count(self) -> int:
@@ -97,7 +106,7 @@ class AgentsSQLiteRepository:
     def list_hub_online(self, cutoff, limit: int = 20) -> list[dict]:
         with self.runtime.connect() as connection:
             rows = connection.execute(
-                "SELECT * FROM agents WHERE hub_last_poll_at>=? AND COALESCE(revoked,0)<>1 LIMIT ?",
+                "SELECT * FROM agents WHERE last_heartbeat_at>=? AND COALESCE(revoked,0)<>1 LIMIT ?",
                 (self._text(cutoff), limit),
             ).fetchall()
         return [self._agent(row) for row in rows]

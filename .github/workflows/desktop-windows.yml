@@ -155,6 +155,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Offline backend tests failed.' }
 
       - name: Build frontend, Python core and NSIS setup
+        env:
+          # Updater signing key comes only from GitHub Actions Secrets.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           ./desktop/scripts/build-windows.ps1
           if ($LASTEXITCODE -ne 0) { throw 'Windows setup build failed.' }
@@ -226,7 +230,7 @@ jobs:
           
           # Create release notes
           notes=$(cat <<- EOF
-            ## RAMADAN J.A.R.V.I.S. Desktop v${version}
+            ## MERIS Desktop v${version}
 
             ### Download & Install
             1. Download **Setup.exe** from Assets below
@@ -244,7 +248,7 @@ jobs:
           
           # Create DRAFT release (not public yet)
           gh release create "$tag" \
-            --title "RAMADAN J.A.R.V.I.S. v${version}" \
+            --title "MERIS v${version}" \
             --notes "$notes" \
             --draft \
             --repo "${{ github.repository }}" \

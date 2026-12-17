@@ -17,7 +17,7 @@ type DecisionVars = ActionDecision & { id: string };
 function PendingAction({ action, approver, onDecide, busy }: { action: SafeAction; approver: string; onDecide: (vars: DecisionVars) => void; busy: boolean }) {
   const [confirm, setConfirm] = useState("");
   const confirmed = !action.requires_target_confirmation || confirm.trim() === action.target;
-  const decide = (decision: ActionDecision["decision"]) => onDecide({ id: action.id, decision, approver: approver.trim() || "RAMAZAN", confirm_target: confirm, note: "" });
+  const decide = (decision: ActionDecision["decision"]) => onDecide({ id: action.id, decision, approver: approver.trim() || "MERIS", confirm_target: confirm, note: "" });
   return (
     <div className="ops-row ops-row-pending" data-testid={`pending-action-${action.id}`}>
       <div className="min-w-0 flex-1">
@@ -44,7 +44,7 @@ function PendingAction({ action, approver, onDecide, busy }: { action: SafeActio
 export default function ActionsPanel() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [agentId, setAgentId] = useState("");
-  const [approver, setApprover] = useState("RAMAZAN");
+  const [approver, setApprover] = useState("MERIS");
   const agents = useQuery({ queryKey: opsKeys.agents, queryFn: () => apiGet<AgentView[]>("/agents") });
   const actions = useQuery({ queryKey: opsKeys.actions, queryFn: () => apiGet<SafeAction[]>("/actions"), refetchInterval: 30000 });
   const create = useOpsMutation((body: ActionCreate) => apiPost<SafeAction>("/actions", body), "Eylem onay kuyruğuna alındı", () => setForm(EMPTY_FORM));

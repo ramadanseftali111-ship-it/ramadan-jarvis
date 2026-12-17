@@ -2,7 +2,7 @@
 
 Ctx gives a handler: progress(), fetch(source) [live connector], request(peer, op) [inline, logged agent→agent
 request/response], handoff(to, op) [queued child task], propose(op) [approval-gated write], llm() [default model].
-Results: {"summary", "metrics", "items", "draft"?, "notes"} — summary is what JARVIS reports to the user.
+Results: {"summary", "metrics", "items", "draft"?, "notes"} — summary is what MERIS reports to the user.
 """
 
 import re

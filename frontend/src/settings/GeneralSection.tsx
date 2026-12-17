@@ -28,13 +28,13 @@ export default function GeneralSection({ bundle, session, onAccentPreview }: { b
 
   return (
     <>
-      <SectionHead code="A" title="Genel Ayarlar" desc="Profil, dil, tema ve JARVIS'in açılış davranışı. Bu ayarlar yalnızca sizin hesabınıza uygulanır." />
+      <SectionHead code="A" title="Genel Ayarlar" desc="Profil, dil, tema ve MERIS'in açılış davranışı. Bu ayarlar yalnızca sizin hesabınıza uygulanır." />
       <div className="sc-grid">
         <Card title="Kullanıcı profili" testId="settings-profile-card">
           <Row label="Kullanıcı adı"><code data-testid="settings-profile-username">{session.user.username}</code></Row>
           <Row label="Rol"><span data-testid="settings-profile-role">{session.user.role === "admin" ? "Yönetici" : "Operatör"}</span></Row>
           <Row label="Hesap oluşturma"><span>{formatDateTime(session.user.created_at)}</span></Row>
-          <Row label="Görünen ad" hint="JARVIS sizi bu adla selamlar">
+          <Row label="Görünen ad" hint="MERIS sizi bu adla selamlar">
             <div className="sc-inline">
               <input className="sc-input" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} data-testid="settings-display-name-input" />
               <button className="sc-btn sc-btn-primary" disabled={!name.trim() || name.trim() === session.user.display_name || saveName.isPending}
@@ -74,10 +74,10 @@ export default function GeneralSection({ bundle, session, onAccentPreview }: { b
           <Row label="Açılış animasyonu" hint="Giriş sırasında 1,9 sn'lik sistem açılış efekti">
             <Toggle checked={form.boot_animation} onChange={(v) => set("boot_animation", v)} testId="settings-boot-switch" label="Açılış animasyonu" />
           </Row>
-          <Row label="Karşılama" hint="Giriş yapınca JARVIS el sallayıp selam verir">
+          <Row label="Karşılama" hint="Giriş yapınca MERIS el sallayıp selam verir">
             <Toggle checked={form.greeting} onChange={(v) => set("greeting", v)} testId="settings-greeting-switch" label="Karşılama" />
           </Row>
-          <Row label="Açılışta panel" hint="Giriş yaptıktan sonra JARVIS'in kendiliğinden açacağı panel">
+          <Row label="Açılışta panel" hint="Giriş yaptıktan sonra MERIS'in kendiliğinden açacağı panel">
             <select className="sc-input" value={form.startup_panel} onChange={(e) => set("startup_panel", e.target.value as StartupPanel)} data-testid="settings-startup-panel-select">
               {STARTUP.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             </select>

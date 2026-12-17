@@ -197,7 +197,7 @@ def build() -> dict:
 def write_markdown(data: dict) -> None:
     layers = data["layers"]
     lines = [
-        "# RAMADAN J.A.R.V.I.S. — Module Inventory (informational snapshot)",
+        "# MERIS — Module Inventory (informational snapshot)",
         "",
         f"Generated from `main@{data['generated_from'].split('@')[-1]}` by `scripts/inventory_modules.py`.",
         "",
@@ -232,7 +232,7 @@ def write_markdown(data: dict) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="RAMADAN J.A.R.V.I.S. informational module inventory")
+    parser = argparse.ArgumentParser(description="MERIS informational module inventory")
     parser.add_argument("--write", action="store_true", help="write docs/modules.json and docs/MODULES.md")
     args = parser.parse_args()
     if not args.write:
