@@ -43,7 +43,8 @@ load_dotenv(ROOT_DIR / '.env')
 # SQLite data access for the desktop application
 from lib.audit import record
 from lib.auth_store import cleanup_auth_loop, get_auth_repository
-from lib.config import production_warnings
+from lib.config import production_warnings, validate_db_backend
+from lib.db_backend import close_database_runtime, initialize_runtime_for_app
 from lib.http_security import SecurityHeadersMiddleware
 from lib.security import allowed_origins, client_ip, ensure_admin, origin_allowed, require_admin, require_user
 
@@ -62,21 +63,32 @@ async def _bootstrap() -> None:
 # Startup runs before the yield, shutdown after it. Add your own setup/teardown here.
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    backend = validate_db_backend()
+    # Central runtime bootstrap before traffic.
+    # SQLite: schema/index bootstrap (idempotent). PostgreSQL: apply migrations (controlled, fail-fast).
+    runtime = initialize_runtime_for_app(apply_postgres_migrations=(backend == "postgres"))
     from lib.backup import backup_loop
 
     app.state.index_task = asyncio.create_task(_bootstrap())  # background: a big index build must not block boot
     app.state.hub_worker = asyncio.create_task(hub_worker_loop())  # expert-agent task queue + scheduler
     app.state.auth_cleanup = asyncio.create_task(cleanup_auth_loop())
     app.state.backup_task = asyncio.create_task(backup_loop(get_auth_repository().runtime))
-    yield
-    for task in (app.state.auth_cleanup, app.state.backup_task):
-        if task is not None:
-            task.cancel()
-            try:
-                await task
-            except asyncio.CancelledError:
-                pass
-    app.state.hub_worker.cancel()
+    try:
+        yield
+    finally:
+        for task in (app.state.auth_cleanup, app.state.backup_task, getattr(app.state, "hub_worker", None)):
+            if task is not None:
+                task.cancel()
+        for task in (app.state.auth_cleanup, app.state.backup_task, getattr(app.state, "hub_worker", None)):
+            if task is not None:
+                try:
+                    await task
+                except asyncio.CancelledError:
+                    pass
+        try:
+            close_database_runtime()
+        except Exception:
+            pass
 
 
 # Create the main app without a prefix
@@ -104,14 +116,14 @@ async def root():
 async def create_status_check(input: StatusCheckCreate):
     status_dict = input.model_dump()
     status_obj = StatusCheck(**status_dict)
-    from lib.core_sqlite import StatusChecksSQLiteRepository
-    StatusChecksSQLiteRepository(get_auth_repository().runtime).create(status_obj.model_dump(mode="json"))
+    from lib.core_store import get_status_checks_repository
+    get_status_checks_repository().create(status_obj.model_dump(mode="json"))
     return status_obj
 
 @api_router.get("/status", response_model=List[StatusCheck], dependencies=[Depends(require_admin)])
 async def get_status_checks():
-    from lib.core_sqlite import StatusChecksSQLiteRepository
-    status_checks = StatusChecksSQLiteRepository(get_auth_repository().runtime).list(1000)
+    from lib.core_store import get_status_checks_repository
+    status_checks = get_status_checks_repository().list(1000)
     return [StatusCheck(**status_check) for status_check in status_checks]
 
 app.add_middleware(

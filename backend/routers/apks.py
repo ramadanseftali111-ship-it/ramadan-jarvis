@@ -11,7 +11,7 @@ from fastapi.responses import StreamingResponse
 from urllib.parse import quote
 
 from lib.apk import inspect_apk
-from lib.apk_sqlite import APKSQLiteRepository
+from lib.apk_store import get_apk_repository
 from lib.auth_store import get_auth_repository
 from lib.audit import record
 from lib.security import require_admin
@@ -36,7 +36,7 @@ def _hash_and_size(fileobj) -> tuple[str, int]:
 
 
 async def _load(apk_id: str) -> dict:
-    doc = APKSQLiteRepository(get_auth_repository().runtime).get(apk_id)
+    doc = get_apk_repository().get(apk_id)
     if not doc:
         raise HTTPException(status_code=404, detail="APK bulunamadı")
     return doc
@@ -44,7 +44,7 @@ async def _load(apk_id: str) -> dict:
 
 @router.get("", response_model=list[ApkFile])
 async def list_apks() -> list[ApkFile]:
-    docs = APKSQLiteRepository(get_auth_repository().runtime).list(200)
+    docs = get_apk_repository().list(200)
     return [ApkFile(**d) for d in docs]
 
 
@@ -58,14 +58,14 @@ async def upload_apk(file: UploadFile = File(...), user: dict = Depends(require_
         raise HTTPException(status_code=413, detail="Dosya 150 MB sınırını aşıyor")
     if size == 0:
         raise HTTPException(status_code=400, detail="Dosya boş")
-    existing = APKSQLiteRepository(get_auth_repository().runtime).get_by_sha256(digest)
+    existing = get_apk_repository().get_by_sha256(digest)
     if existing:
         raise HTTPException(status_code=409, detail="Bu APK dosyası zaten yüklenmiş")
     facts = await run_in_threadpool(inspect_apk, file.file)
     if not facts.get("valid_apk"):
         raise HTTPException(status_code=400, detail="Dosya geçerli bir APK değil (AndroidManifest.xml veya .dex bulunamadı)")
     apk = ApkFile(filename=name, size=size, sha256=digest, uploaded_by=user["username"], **facts)
-    repository = APKSQLiteRepository(get_auth_repository().runtime)
+    repository = get_apk_repository()
     def write_apk() -> None:
         with repository.file_path(apk.id).open("wb") as output:
             file.file.seek(0)
@@ -80,10 +80,10 @@ async def upload_apk(file: UploadFile = File(...), user: dict = Depends(require_
 
 @router.get("/{apk_id}/download")
 async def download_apk(apk_id: str) -> StreamingResponse:
-    doc = APKSQLiteRepository(get_auth_repository().runtime).get(apk_id)
+    doc = get_apk_repository().get(apk_id)
     if not doc:
         raise HTTPException(status_code=404, detail="APK bulunamadı")
-    path = APKSQLiteRepository(get_auth_repository().runtime).file_path(apk_id)
+    path = get_apk_repository().file_path(apk_id)
     if not path.is_file():
         raise HTTPException(status_code=404, detail="APK dosyası bulunamadı")
 
@@ -99,17 +99,17 @@ async def download_apk(apk_id: str) -> StreamingResponse:
 @router.patch("/{apk_id}", response_model=ApkFile)
 async def update_apk(apk_id: str, body: ApkUpdate, user: dict = Depends(require_admin)) -> ApkFile:
     await _load(apk_id)
-    APKSQLiteRepository(get_auth_repository().runtime).update(apk_id, body.model_dump(exclude_unset=True))
+    get_apk_repository().update(apk_id, body.model_dump(exclude_unset=True))
     await record(actor=user["username"], event="apk.updated", entity_type="apk", entity_id=apk_id, summary="APK bilgisi güncellendi")
     return ApkFile(**await _load(apk_id))
 
 
 @router.delete("/{apk_id}", status_code=204)
 async def delete_apk(apk_id: str, user: dict = Depends(require_admin)) -> None:
-    doc = APKSQLiteRepository(get_auth_repository().runtime).get(apk_id)
+    doc = get_apk_repository().get(apk_id)
     if not doc:
         raise HTTPException(status_code=404, detail="APK bulunamadı")
-    APKSQLiteRepository(get_auth_repository().runtime).delete(apk_id)
+    get_apk_repository().delete(apk_id)
     await record(actor=user["username"], event="apk.deleted", entity_type="apk", entity_id=apk_id, summary=f"APK silindi: {doc['filename']}")
 
 

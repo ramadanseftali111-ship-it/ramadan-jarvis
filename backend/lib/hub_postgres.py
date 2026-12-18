@@ -29,14 +29,30 @@ class HubPostgresRepository:
     def get_connection(self, slug: str) -> dict | None:
         with self.runtime.connect() as connection:
             row = connection.execute("SELECT * FROM hub_connections WHERE platform_slug=%s", (slug,)).fetchone()
-        return self._json_row(row, ("config", "secret_masks")) if row else None
+        doc = self._json_row(row, ("config", "secret_masks", "granted_scopes")) if row else None
+        if doc is not None:
+            gs = doc.get("granted_scopes")
+            if isinstance(gs, str):
+                try:
+                    gs = json.loads(gs)
+                except Exception:
+                    gs = []
+            doc["granted_scopes"] = gs if isinstance(gs, list) else []
+        return doc
 
     def upsert_connection(self, slug: str, values: dict) -> None:
         current = self.get_connection(slug) or {}
         merged = dict(current)
         merged.update(values)
         now = self._dt(datetime.now(timezone.utc))
-        fields = ("config", "secret_masks")
+        granted_scopes = merged.get("granted_scopes", [])
+        if isinstance(granted_scopes, str):
+            try:
+                granted_scopes = json.loads(granted_scopes)
+            except Exception:
+                granted_scopes = []
+        if not isinstance(granted_scopes, list):
+            granted_scopes = []
         with self.runtime.immediate_transaction() as connection:
             connection.execute(
                 "INSERT INTO hub_connections(platform_slug,config,secret_masks,creds_enc,status,last_error,status_note,updated_at,created_at,webhook_token_enc,browser_allowed,oauth_connected,granted_scopes,method,last_tested_at) "
@@ -47,7 +63,7 @@ class HubPostgresRepository:
                  self._dt(merged.get("updated_at", now)), self._dt(merged.get("created_at", now)), merged.get("webhook_token_enc"),
                  int(bool(merged.get("browser_allowed"))) if merged.get("browser_allowed") is not None else None,
                  int(bool(merged.get("oauth_connected"))) if merged.get("oauth_connected") is not None else None,
-                 json.dumps(merged.get("granted_scopes", []), ensure_ascii=False), merged.get("method", ""),
+                 json.dumps(granted_scopes, ensure_ascii=False), merged.get("method", ""),
                  self._dt(merged.get("last_tested_at", ""))),
             )
 

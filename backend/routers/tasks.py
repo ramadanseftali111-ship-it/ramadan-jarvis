@@ -1,16 +1,15 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from lib.audit import record
-from lib.auth_store import get_auth_repository
 from lib.security import require_admin, require_user
-from lib.tasks_sqlite import TasksSQLiteRepository
+from lib.tasks_store import get_tasks_repository
 from models.core import PRIORITY_TR, Task, TaskCreate, TaskStatus, TaskStatusUpdate, TaskUpdate, utcnow
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
 
-def _repo() -> TasksSQLiteRepository:
-    return TasksSQLiteRepository(get_auth_repository().runtime)
+def _repo():
+    return get_tasks_repository()
 
 
 @router.post("", response_model=Task, status_code=201)

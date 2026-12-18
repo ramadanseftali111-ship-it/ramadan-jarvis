@@ -157,14 +157,14 @@ def validate_postgres_config() -> str:
 
 
 def validate_db_backend() -> str:
-    """Validate DB backend selection for app startup and fail fast on unsafe/unsupported combinations."""
-    backend = validate_postgres_config()
-    if backend == "postgres":
-        raise RuntimeError(
-            "JARVIS_DB_BACKEND=postgres runtime skeleton is present, but PostgreSQL repository wiring/migration is not enabled yet. "
-            "Use JARVIS_DB_BACKEND=sqlite (default) until repository migration is completed."
-        )
-    return backend
+    """Validate DB backend selection for app startup.
+
+    Controlled enablement:
+    - sqlite (default): allowed.
+    - postgres: allowed only when config is valid (secure DATABASE_URL, non-desktop, valid pool/timeout settings).
+      Runtime/migrations are initialized by the app lifespan before serving traffic.
+    """
+    return validate_postgres_config()
 
 
 def trust_proxy() -> bool:

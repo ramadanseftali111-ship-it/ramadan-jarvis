@@ -1,8 +1,8 @@
-"""Database backup, restore and retention for the central server.
+﻿"""Database backup, restore and retention.
 
-Backups use the SQLite online backup API, so they are consistent even while the
-server is running. Every backup is integrity-checked before it is kept.
-Restoring is an offline operation: stop the server first.
+SQLite: online backup API, integrity-checked, offline restore.
+PostgreSQL: pg_dump/pg_restore based file backups (separate from SQLite path), guarded.
+No PostgreSQL backup/restore is executed against a real DB in this phase.
 """
 
 from __future__ import annotations
@@ -10,7 +10,9 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import shutil
 import sqlite3
+import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -18,10 +20,26 @@ from lib.sqlite_runtime import SQLiteRuntime
 
 log = logging.getLogger("jarvis.backup")
 PREFIX = "jarvis-"
+PG_PREFIX = "jarvis-pg-"
 
 
 def backup_dir_for(runtime: SQLiteRuntime) -> Path:
     return runtime.database_path.parent / "backups"
+
+
+def backup_dir_for_postgres(runtime=None) -> Path:
+    # Use explicit data dir when available; avoid CWD surprises.
+    base = os.environ.get("JARVIS_BACKUP_DIR")
+    if base and base.strip():
+        return Path(base.strip()).expanduser()
+    data_dir = os.environ.get("JARVIS_DATA_DIR")
+    if data_dir and data_dir.strip():
+        return Path(data_dir.strip()).expanduser() / "backups" / "postgres"
+    try:
+        from lib.sqlite_runtime import default_sqlite_path
+        return default_sqlite_path().parent / "backups" / "postgres"
+    except Exception:
+        return Path.home() / ".local" / "share" / "com.ramadan.jarvis" / "backups" / "postgres"
 
 
 def _keep() -> int:
@@ -149,14 +167,182 @@ def _due(runtime: SQLiteRuntime, hours: float) -> bool:
     return (datetime.now(timezone.utc) - newest).total_seconds() >= hours * 3600
 
 
-async def backup_loop(runtime: SQLiteRuntime) -> None:
+async def backup_loop(runtime) -> None:
     """Periodic backup task started by the server lifespan.
-    Takes a backup when the newest one is older than JARVIS_BACKUP_HOURS (default 24)."""
+
+    SQLite only. PostgreSQL mode is not enabled by startup gate; if reached with a non-SQLite
+    runtime, this loop becomes a no-op (safe) instead of running SQLite backup code.
+    """
+    if not isinstance(runtime, SQLiteRuntime):
+        log.warning("backup loop skipped: unsupported runtime for SQLite backup loop")
+        return
     while True:
         try:
             if await asyncio.to_thread(_due, runtime, _hours()):
                 path = await asyncio.to_thread(create_backup, runtime)
-                log.info("veritabanı yedeği alındı: %s", path.name)
+                log.info("veritaban�� yede�Yi al��nd��: %s", path.name)
         except Exception:
-            log.exception("veritabanı yedeği alınamadı")
+            log.exception("veritaban�� yede�Yi al��namad��")
         await asyncio.sleep(3600)
+
+
+# ---------------- PostgreSQL (separate, guarded) ----------------
+
+def _pg_dump_exe() -> str:
+    return os.environ.get("JARVIS_PG_DUMP_BIN", "pg_dump")
+
+
+def _pg_restore_exe() -> str:
+    return os.environ.get("JARVIS_PG_RESTORE_BIN", "pg_restore")
+
+
+def _pg_database_url(runtime=None) -> str:
+    url = getattr(runtime, "database_url", None)
+    if url:
+        return str(url)
+    from lib.config import database_url
+    return database_url()
+
+
+def _redact_cmd(cmd: list[str]) -> list[str]:
+    redacted = []
+    for part in cmd:
+        if part.startswith("postgres://") or part.startswith("postgresql://"):
+            redacted.append("<redacted-database-url>")
+        else:
+            redacted.append(part)
+    return redacted
+
+
+def list_postgres_backups(runtime=None) -> list[dict]:
+    directory = backup_dir_for_postgres(runtime)
+    if not directory.is_dir():
+        return []
+    rows = []
+    for path in sorted(directory.glob(f"{PG_PREFIX}*.dump"), reverse=True):
+        stat = path.stat()
+        rows.append({
+            "name": path.name,
+            "size": stat.st_size,
+            "modified": datetime.fromtimestamp(stat.st_mtime, timezone.utc).isoformat(timespec="seconds"),
+        })
+    return rows
+
+
+def prune_postgres_backups(directory: Path, keep: int) -> list[str]:
+    removed = []
+    for old in sorted(directory.glob(f"{PG_PREFIX}*.dump"), reverse=True)[keep:]:
+        old.unlink(missing_ok=True)
+        removed.append(old.name)
+    return removed
+
+
+def _verify_postgres_dump(path: Path) -> None:
+    if not path.is_file():
+        raise RuntimeError("backup file was not created")
+    size = path.stat().st_size
+    if size <= 0:
+        raise RuntimeError("backup file is empty")
+    with path.open("rb") as f:
+        header = f.read(5)
+    # pg_dump custom format files begin with 'PGDMP'
+    if header != b"PGDMP":
+        raise RuntimeError("backup file format validation failed")
+
+
+def create_postgres_backup(runtime=None, *, keep: int | None = None, runner=subprocess.run) -> Path:
+    """Create a PostgreSQL custom-format dump. Does not connect via psycopg.
+
+    Safety: uses subprocess pg_dump; URL is not logged. Caller must not run against real DB
+    unless explicitly intended.
+    """
+    url = _pg_database_url(runtime)
+    if not url:
+        raise RuntimeError("DATABASE_URL is required for PostgreSQL backup")
+    from lib.config import require_secure_postgres_url
+    require_secure_postgres_url(url)
+
+    directory = backup_dir_for_postgres(runtime)
+    directory.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%f")
+    target = directory / f"{PG_PREFIX}{stamp}.dump"
+    cmd = [_pg_dump_exe(), "--format=custom", "--file", str(target), "--dbname", url]
+    try:
+        result = runner(cmd, capture_output=True, text=True, check=False)
+    except FileNotFoundError as e:
+        target.unlink(missing_ok=True)
+        raise RuntimeError("pg_dump executable not found") from e
+    except Exception:
+        target.unlink(missing_ok=True)
+        raise
+    if getattr(result, "returncode", 1) != 0:
+        target.unlink(missing_ok=True)
+        err = (getattr(result, "stderr", "") or "").strip()
+        safe_err = err.replace(url, "<redacted-database-url>")
+        raise RuntimeError(f"pg_dump failed: {safe_err[:500]}")
+    try:
+        _verify_postgres_dump(target)
+    except Exception:
+        target.unlink(missing_ok=True)
+        raise
+    prune_postgres_backups(directory, keep if keep is not None else _keep())
+    return target
+
+
+def restore_postgres_backup(runtime=None, name: str = "", *, confirm: str = "", runner=subprocess.run) -> dict:
+    """Guarded PostgreSQL restore from a custom-format dump.
+
+    Safety guards:
+    - explicit confirm must equal the backup filename
+    - refuses path traversal / unknown file / invalid format
+    - does NOT run automatically; intended for offline/controlled use only
+    """
+    if not name:
+        raise ValueError("backup name is required")
+    if confirm != name:
+        raise RuntimeError("restore confirmation mismatch; restore refused")
+    url = _pg_database_url(runtime)
+    if not url:
+        raise RuntimeError("DATABASE_URL is required for PostgreSQL restore")
+    from lib.config import require_secure_postgres_url
+    require_secure_postgres_url(url)
+
+    directory = backup_dir_for_postgres(runtime)
+    source = directory / Path(name).name
+    if not source.name.startswith(PG_PREFIX) or source.suffix != ".dump" or not source.is_file():
+        raise FileNotFoundError(name)
+    _verify_postgres_dump(source)
+
+    # Safety copy: create a fresh dump before restore attempt.
+    safety = create_postgres_backup(runtime, keep=_keep(), runner=runner)
+
+    cmd = [_pg_restore_exe(), "--clean", "--if-exists", "--no-owner", "--no-privileges", "--dbname", url, str(source)]
+    try:
+        result = runner(cmd, capture_output=True, text=True, check=False)
+    except FileNotFoundError as e:
+        raise RuntimeError("pg_restore executable not found") from e
+    if getattr(result, "returncode", 1) != 0:
+        err = (getattr(result, "stderr", "") or "").strip()
+        safe_err = err.replace(url, "<redacted-database-url>")
+        raise RuntimeError(f"pg_restore failed: {safe_err[:500]}")
+    return {"restored": source.name, "safety_copy": safety.name}
+
+
+def list_backups_for_runtime(runtime) -> list[dict]:
+    if isinstance(runtime, SQLiteRuntime):
+        return list_backups(runtime)
+    return list_postgres_backups(runtime)
+
+
+def create_backup_for_runtime(runtime, *, keep: int | None = None) -> Path:
+    if isinstance(runtime, SQLiteRuntime):
+        return create_backup(runtime, keep=keep)
+    return create_postgres_backup(runtime, keep=keep)
+
+
+def restore_backup_for_runtime(runtime, name: str, *, confirm: str = "") -> dict:
+    if isinstance(runtime, SQLiteRuntime):
+        if confirm and confirm != name:
+            raise RuntimeError("restore confirmation mismatch; restore refused")
+        return restore_backup(runtime, name)
+    return restore_postgres_backup(runtime, name=name, confirm=confirm)

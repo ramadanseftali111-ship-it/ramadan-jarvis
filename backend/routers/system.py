@@ -1,12 +1,12 @@
 """Live system summary computed from SQLite. External services are reported as not connected — never active."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
-from lib.audit_sqlite import AuditSQLiteRepository
-from lib.agents_sqlite import AgentsSQLiteRepository, PluginsSQLiteRepository
+from lib.audit import get_audit_repository
+from lib.agents_store import get_agents_repository, get_plugins_repository
 from lib.auth_store import get_auth_repository
-from lib.core_sqlite import ActionsSQLiteRepository
-from lib.tasks_sqlite import TasksSQLiteRepository
+from lib.core_store import get_actions_repository
+from lib.tasks_store import get_tasks_repository
 from lib.automation import run_due_safely
 from lib.dates import today_iso
 from models.core import ExternalService, SystemStatus, utcnow
@@ -43,9 +43,9 @@ async def system_status(user: dict = Depends(require_user)) -> SystemStatus:
         database = "connected"
     except Exception:
         database = "error"
-    plugins = PluginsSQLiteRepository(runtime).list(1000)
-    tasks = TasksSQLiteRepository(runtime)
-    agents = AgentsSQLiteRepository(runtime)
+    plugins = get_plugins_repository().list(1000)
+    tasks = get_tasks_repository()
+    agents = get_agents_repository()
     return SystemStatus(
         server_time=utcnow(),
         today=today_iso(),
@@ -55,14 +55,22 @@ async def system_status(user: dict = Depends(require_user)) -> SystemStatus:
         tasks_done=tasks.count(user["id"], ("done",)),
         agents_total=agents.count(),
         agents_online=agents.count_online(online_cutoff()),
-        actions_pending=ActionsSQLiteRepository(runtime).count_pending(utcnow()),
+        actions_pending=get_actions_repository().count_pending(utcnow()),
         plugins_total=len(plugins),
         plugins_enabled=sum(1 for p in plugins if p.get("enabled")),
         capabilities_total=sum(len(p.get("capabilities", [])) for p in plugins),
-        audit_total=AuditSQLiteRepository(runtime).count_events(),
+        audit_total=get_audit_repository().count_events(),
         computer_control_enabled=False,
         external_services=await _services(user),
     )
+
+
+def _sqlite_runtime_for_backup():
+    runtime = get_auth_repository().runtime
+    from lib.sqlite_runtime import SQLiteRuntime
+    if not isinstance(runtime, SQLiteRuntime):
+        raise HTTPException(status_code=501, detail="Bu yedekleme ucu yalnizca SQLite backend icin desteklenir")
+    return runtime
 
 
 @router.get("/backups")
@@ -70,7 +78,7 @@ async def list_server_backups(_: dict = Depends(require_admin)) -> list[dict]:
     """Database backups kept on this server (newest first)."""
     from lib.backup import list_backups
 
-    return list_backups(get_auth_repository().runtime)
+    return list_backups(_sqlite_runtime_for_backup())
 
 
 @router.post("/backups", status_code=201)
@@ -81,5 +89,5 @@ async def create_server_backup(_: dict = Depends(require_admin)) -> dict:
 
     from lib.backup import create_backup
 
-    path = await run_in_threadpool(create_backup, get_auth_repository().runtime)
+    path = await run_in_threadpool(create_backup, _sqlite_runtime_for_backup())
     return {"name": path.name}

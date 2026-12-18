@@ -20,10 +20,8 @@ from lib.audit import record
 from lib.agent_limiter import enforce_agent_limit
 from lib.auth_store import get_auth_repository
 from lib.capabilities import capability
-from lib.auth_store import get_auth_repository
-from lib.hub_sqlite import HubSQLiteRepository
-from lib.agents_sqlite import AgentsSQLiteRepository
-from lib.hub_sqlite import HubSQLiteRepository
+from lib.hub_store import get_hub_repository
+from lib.agents_store import get_agents_repository
 from lib.hub import connectors as cx
 from lib.hub import engine as en
 from lib.hub import netguard as ng
@@ -58,7 +56,7 @@ def _http(exc: en.HubError) -> HTTPException:
 async def _card(p: dict) -> PlatformCard:
     status, note = await en.conn_state(p["slug"])
     c = await en.get_conn(p["slug"])
-    hub_repository = HubSQLiteRepository(get_auth_repository().runtime)
+    hub_repository = get_hub_repository()
     agent = hub_repository.get_hub_agent(p["slug"]) if p.get("agent") else None
     state = None
     if agent:
@@ -66,7 +64,7 @@ async def _card(p: dict) -> PlatformCard:
     return PlatformCard(slug=p["slug"], name=p["name"], category=p["category"], icon=p["icon"], color=p["color"], methods=p["methods"], auth=p["auth"],
                         live_support=p["live_support"], live_note=p["live_note"], platform_limits=p["limits"], docs_url=p.get("docs", ""),
                         agent_slug=p["slug"] if p.get("agent") else None, agent_state=state, agent_enabled=bool(agent and agent.get("enabled", True)),
-                        status=status, status_note=note, last_tested_at=c.get("last_tested_at"))
+                        status=status, status_note=note, last_tested_at=c.get("last_tested_at") or None)
 
 
 def _ops(slug: str) -> list:
@@ -188,7 +186,7 @@ async def make_webhook(slug: str, request: Request, admin: dict = Depends(requir
     p = _p(slug)
     if "webhook" not in p["methods"]:
         raise HTTPException(status_code=400, detail="Bu platform webhook desteklemiyor")
-    hub_repository = HubSQLiteRepository(get_auth_repository().runtime)
+    hub_repository = get_hub_repository()
     connection = hub_repository.get_connection(slug) or {}
     connection.update({"platform_slug": slug, "webhook_token_enc": encrypt(secrets.token_urlsafe(24)), "status": "test_mode", "config": {}, "secret_masks": {}})
     hub_repository.upsert_connection(slug, connection)
@@ -210,7 +208,7 @@ async def oauth_start(slug: str, request: Request, admin: dict = Depends(require
         raise HTTPException(status_code=400, detail="Geçersiz kaynak")
     state = secrets.token_urlsafe(24)
     redirect = cx.redirect_join(origin)
-    HubSQLiteRepository(get_auth_repository().runtime).create_oauth_state(
+    get_hub_repository().create_oauth_state(
         state_hash=hashlib.sha256(state.encode()).hexdigest(), slug=slug, redirect_uri=redirect,
         actor=admin["username"], created_at=utcnow(), expires_at=utcnow() + timedelta(minutes=10))
     return OAuthStart(authorize_url=cx.oauth_authorize_url(p["oauth"], c["config"]["client_id"], redirect, state))
@@ -218,7 +216,7 @@ async def oauth_start(slug: str, request: Request, admin: dict = Depends(require
 
 @public_router.get("/oauth/callback")
 async def oauth_callback(state: str = "", code: str = "", error: str = "") -> RedirectResponse:
-    doc = HubSQLiteRepository(get_auth_repository().runtime).claim_oauth_state(hashlib.sha256(state.encode()).hexdigest(), utcnow()) if state else None
+    doc = get_hub_repository().claim_oauth_state(hashlib.sha256(state.encode()).hexdigest(), utcnow()) if state else None
     if not doc:
         return RedirectResponse("/uygulamalar?oauth=gecersiz", status_code=303)
     slug = doc["slug"]
@@ -236,7 +234,7 @@ async def oauth_callback(state: str = "", code: str = "", error: str = "") -> Re
     if tok.get("refresh_token"):
         sec["refresh_token"] = tok["refresh_token"]
     masks = {**c.get("secret_masks", {}), "access_token": "OAuth ile alındı"}
-    HubSQLiteRepository(get_auth_repository().runtime).upsert_connection(slug, {
+    get_hub_repository().upsert_connection(slug, {
         "creds_enc": en.seal(sec), "secret_masks": masks, "oauth_connected": True,
         "status": "configured", "status_note": "OAuth tamamlandı; bağlantıyı test edin"})
     await record(actor=doc["actor"], event="hub.oauth_connected", entity_type="hub_connection", entity_id=slug, summary=f"{BY_SLUG[slug]['name']} OAuth ile yetkilendirildi")
@@ -246,7 +244,7 @@ async def oauth_callback(state: str = "", code: str = "", error: str = "") -> Re
 
 # ---------- webhook listener ----------
 async def _webhook_conn(slug: str, token: str) -> dict:
-    c = HubSQLiteRepository(get_auth_repository().runtime).get_connection(slug)
+    c = get_hub_repository().get_connection(slug)
     expected = decrypt(c.get("webhook_token_enc")) if c and c.get("webhook_token_enc") else ""
     if not expected or not hmac.compare_digest(token, expected):
         raise HTTPException(status_code=404, detail="Bulunamadı")
@@ -337,7 +335,7 @@ async def webhook_receive(slug: str, token: str, request: Request) -> dict:
     if not msgs:
         events.append({**WebhookEvent(platform_slug=slug, topic=topic or "event", verified=verified, payload_preview=redact(body.decode(errors="ignore"))[0][:300]).model_dump(),
                        "processed": True, "body_hash": body_hash})
-    HubSQLiteRepository(get_auth_repository().runtime).insert_events(events)
+    get_hub_repository().insert_events(events)
     task_ids = []
     try:  # route: messages → platform agent inbox; order events → own orders.check + cargo preparation
         if msgs:
@@ -353,14 +351,14 @@ async def webhook_receive(slug: str, token: str, request: Request) -> dict:
                 pass
     except en.HubError as exc:
         await en.log("webhook.not_routed", f"Webhook alındı ama ajan çalıştırılamadı: {exc}", platform=slug, level="warn")
-    HubSQLiteRepository(get_auth_repository().runtime).set_event_task_ids([e["id"] for e in events], task_ids)
+    get_hub_repository().set_event_task_ids([e["id"] for e in events], task_ids)
     await en.log("webhook.received", f"Webhook alındı ({topic or 'mesaj'}; imza doğrulandı), {len(task_ids)} görev", platform=slug)
     return {"accepted": True, "tasks": len(task_ids)}
 
 
 @router.get("/events", response_model=list[WebhookEvent])
 async def events(slug: str | None = None, limit: int = Query(default=30, le=200), _admin: dict = Depends(require_admin)) -> list[WebhookEvent]:
-    docs = HubSQLiteRepository(get_auth_repository().runtime).list_events(slug, limit)
+    docs = get_hub_repository().list_events(slug, limit)
     return [WebhookEvent(**{k: v for k, v in e.items() if k in WebhookEvent.model_fields}) for e in docs]
 
 
@@ -369,7 +367,7 @@ async def _agent_view(doc: dict) -> AgentView:
     slug = doc["slug"]
     status, _ = await en.conn_state(slug)
     a = AGENTS[slug]
-    queued, pending = HubSQLiteRepository(get_auth_repository().runtime).agent_queue_counts(slug)
+    queued, pending = get_hub_repository().agent_queue_counts(slug)
     derived = {"ops", "name", "platform_slug", "category", "expertise", "handoff_to", "data_mode", "queued", "pending_approvals"}
     return AgentView(**{k: v for k, v in doc.items() if k in AgentView.model_fields and k not in derived}, name=a["name"], platform_slug=slug, category=BY_SLUG[slug]["category"],
                      expertise=a["expertise"], handoff_to=a["handoff"], ops=_ops(slug),
@@ -380,7 +378,7 @@ async def _agent_view(doc: dict) -> AgentView:
 @router.get("/agents", response_model=list[AgentView])
 async def agents() -> list[AgentView]:
     await en.ensure_agents()
-    docs = {d["slug"]: d for d in HubSQLiteRepository(get_auth_repository().runtime).list_hub_agents()}
+    docs = {d["slug"]: d for d in get_hub_repository().list_hub_agents()}
     return [await _agent_view(docs[s]) for s in AGENTS if s in docs]
 
 
@@ -420,7 +418,7 @@ async def update_agent(slug: str, body: AgentUpdate, admin: dict = Depends(requi
         upd["schedule.enabled"] = body.schedule_enabled
         upd["schedule.next_run_at"] = utcnow() if body.schedule_enabled else None
     if upd:
-        HubSQLiteRepository(get_auth_repository().runtime).update_hub_agent(slug, upd)
+        get_hub_repository().update_hub_agent(slug, upd)
         await record(actor=admin["username"], event="hub.agent_updated", entity_type="hub_agent", entity_id=slug, summary=f"{AGENTS[slug]['name']} ayarları güncellendi",
                      details={k: v for k, v in upd.items() if k != "instructions"})
         await en.log("agent.updated", "Ajan ayarları güncellendi: " + ", ".join(upd), agent=slug)
@@ -434,17 +432,17 @@ async def control_agent(slug: str, body: AgentControl, admin: dict = Depends(req
     except en.HubError as exc:
         raise _http(exc)
     if body.action == "stop":
-        HubSQLiteRepository(get_auth_repository().runtime).update_hub_agent(slug, {"state": "stopped"})
+        get_hub_repository().update_hub_agent(slug, {"state": "stopped"})
     else:
         update = {"state": "idle"}
         if body.action == "restart":
-            current = HubSQLiteRepository(get_auth_repository().runtime).get_hub_agent(slug) or {}
+            current = get_hub_repository().get_hub_agent(slug) or {}
             stats = dict(current.get("stats", {}))
             stats["last_error"] = ""
             update["stats"] = stats
-        HubSQLiteRepository(get_auth_repository().runtime).update_hub_agent(slug, update)
+        get_hub_repository().update_hub_agent(slug, update)
         if body.action == "restart":  # stuck cloud tasks of this agent are re-queued
-            HubSQLiteRepository(get_auth_repository().runtime).restart_agent_tasks(slug)
+            get_hub_repository().restart_agent_tasks(slug)
     await record(actor=admin["username"], event=f"hub.agent_{body.action}", entity_type="hub_agent", entity_id=slug, summary=f"{AGENTS[slug]['name']}: {body.action}")
     await en.log(f"agent.{body.action}", {"stop": "Ajan durduruldu (kuyruktaki görevleri bekler)", "start": "Ajan başlatıldı", "restart": "Ajan yeniden başlatıldı"}[body.action], agent=slug,
                  level="warn" if body.action == "stop" else "info")
@@ -453,13 +451,13 @@ async def control_agent(slug: str, body: AgentControl, admin: dict = Depends(req
 
 @router.get("/agents/{slug}/memory", response_model=list[AgentMemoryEntry])
 async def agent_memory(slug: str, limit: int = Query(default=40, le=200), _admin: dict = Depends(require_admin)) -> list[AgentMemoryEntry]:
-    docs = HubSQLiteRepository(get_auth_repository().runtime).list_agent_memory(slug, limit)
+    docs = get_hub_repository().list_agent_memory(slug, limit)
     return [AgentMemoryEntry(**m) for m in docs]
 
 
 @router.delete("/agents/{slug}/memory", status_code=204)
 async def clear_memory(slug: str, admin: dict = Depends(require_admin)) -> None:
-    deleted = HubSQLiteRepository(get_auth_repository().runtime).clear_agent_memory(slug)
+    deleted = get_hub_repository().clear_agent_memory(slug)
     await record(actor=admin["username"], event="hub.agent_memory_cleared", entity_type="hub_agent", entity_id=slug, summary=f"Ajan hafızası temizlendi ({deleted} kayıt)")
 
 
@@ -474,7 +472,7 @@ async def tasks(agent: str | None = None, status: str | None = None, run_id: str
         q["status"] = {"$in": status.split(",")}
     if run_id:
         q["run_id"] = run_id
-    docs = HubSQLiteRepository(get_auth_repository().runtime).list_tasks(
+    docs = get_hub_repository().list_tasks(
         agent=agent, status=status, run_id=run_id, limit=limit)
     return [_task_for(user, d) for d in docs]
 
@@ -496,10 +494,10 @@ async def create_task(body: HubTaskCreate, user: dict = Depends(require_user)) -
 
 @router.post("/tasks/{task_id}/cancel", response_model=HubTask)
 async def cancel_task(task_id: str, admin: dict = Depends(require_admin)) -> HubTask:
-    doc = HubSQLiteRepository(get_auth_repository().runtime).cancel_task(task_id, "Kullanıcı iptal etti", utcnow())
+    doc = get_hub_repository().cancel_task(task_id, "Kullanıcı iptal etti", utcnow())
     if not doc:
         raise HTTPException(status_code=409, detail="Yalnızca sırada veya onay bekleyen görev iptal edilebilir")
-    HubSQLiteRepository(get_auth_repository().runtime).reject_task_approvals(task_id, "Görev iptal edildi", utcnow())
+    get_hub_repository().reject_task_approvals(task_id, "Görev iptal edildi", utcnow())
     await en.log("task.cancelled", f"Görev iptal edildi: {doc['op_name']}", agent=doc["agent_slug"], task_id=task_id, level="warn")
     return en.public_task(doc)
 
@@ -508,7 +506,7 @@ async def cancel_task(task_id: str, admin: dict = Depends(require_admin)) -> Hub
 @router.get("/approvals", response_model=list[Approval])
 async def approvals(status: str = "pending", limit: int = Query(default=50, le=200), user: dict = Depends(require_user)) -> list[Approval]:
     await en.expire_approvals()
-    docs = HubSQLiteRepository(get_auth_repository().runtime).list_approvals(status, limit)
+    docs = get_hub_repository().list_approvals(status, limit)
     return [_approval_for(user, a) for a in docs]
 
 
@@ -528,19 +526,19 @@ async def activity(agent: str | None = None, level: str | None = None, limit: in
         q["$or"] = [{"agent_slug": agent}, {"platform_slug": agent}]
     if level:
         q["level"] = level
-    docs = HubSQLiteRepository(get_auth_repository().runtime).list_activity(agent, level, limit)
+    docs = get_hub_repository().list_activity(agent, level, limit)
     return _activity_for(user, docs)
 
 
 @router.get("/errors", response_model=list[ActivityEntry])
 async def errors(agent: str | None = None, limit: int = Query(default=40, le=200), user: dict = Depends(require_user)) -> list[ActivityEntry]:
-    docs = HubSQLiteRepository(get_auth_repository().runtime).list_errors(agent, limit)
+    docs = get_hub_repository().list_errors(agent, limit)
     return _activity_for(user, docs)
 
 
 @router.get("/handoffs", response_model=list[HandoffEntry])
 async def handoffs(limit: int = Query(default=40, le=200), _admin: dict = Depends(require_admin)) -> list[HandoffEntry]:
-    docs = HubSQLiteRepository(get_auth_repository().runtime).list_handoffs(limit)
+    docs = get_hub_repository().list_handoffs(limit)
     return [HandoffEntry(**h) for h in docs]
 
 
@@ -548,13 +546,13 @@ async def handoffs(limit: int = Query(default=40, le=200), _admin: dict = Depend
 async def health() -> HubHealth:
     hb = en.worker_heartbeat()
     statuses = [await en.conn_state(p["slug"]) for p in PLATFORMS if p["live_support"] != "internal"]
-    hub_repository = HubSQLiteRepository(get_auth_repository().runtime)
+    hub_repository = get_hub_repository()
     health_counts = hub_repository.health_counts()
     ag = health_counts["agents"]
     return HubHealth(worker_alive=bool(hb and (utcnow() - hb).total_seconds() < 15), worker_heartbeat_at=hb, browser_engine="ready" if await cx.browser_ready() else "missing",
                      queue_depth=health_counts["queue_depth"], running=health_counts["running"],
                      awaiting_approval=health_counts["pending"],
-                     failed_24h=HubSQLiteRepository(get_auth_repository().runtime).count_failed_since(utcnow() - timedelta(hours=24)),
+                     failed_24h=get_hub_repository().count_failed_since(utcnow() - timedelta(hours=24)),
                      agents_total=len(ag), agents_enabled=sum(1 for a in ag if a.get("enabled", True)), agents_error=sum(1 for a in ag if a.get("state") == "error"),
                      connections_live=sum(1 for s, _ in statuses if s == "connected"), connections_test=sum(1 for s, _ in statuses if s in ("test_mode", "configured")),
                      connections_error=sum(1 for s, _ in statuses if s in ("error", "needs_user")))
@@ -567,7 +565,7 @@ async def security_check(_admin: dict = Depends(require_admin)) -> HubSecurityCh
     for p in PLATFORMS:
         if "webhook" not in p["methods"]:
             continue
-        c = HubSQLiteRepository(get_auth_repository().runtime).get_connection(p["slug"]) or {}
+        c = get_hub_repository().get_connection(p["slug"]) or {}
         url_made, secret = bool(c.get("webhook_token_enc")), bool(_webhook_secret(p["slug"], en.unseal(c.get("creds_enc"))))
         state = "ready" if url_made and secret else "blocked" if url_made else "not_configured"
         rows.append(WebhookSecretState(slug=p["slug"], name=p["name"], webhook_url_created=url_made, secret_set=secret, state=state))
@@ -581,7 +579,7 @@ async def environments() -> list[dict]:
     desktop = await en.desktop_online()
     out = []
     for env in ("cloud", "desktop"):
-        counts, last_err = HubSQLiteRepository(get_auth_repository().runtime).environment_counts(env, utcnow())
+        counts, last_err = get_hub_repository().environment_counts(env, utcnow())
         if env == "cloud":
             online, note = bool(hb and (utcnow() - hb).total_seconds() < 15), f"Arka plan işçisi · tarayıcı {'hazır' if await cx.browser_ready() else 'kurulu değil'}"
         else:
@@ -600,13 +598,13 @@ async def orchestrate_route(body: OrchestrateRequest, user: dict = Depends(requi
 
 @router.get("/runs", response_model=list[HubRun])
 async def runs(limit: int = Query(default=15, le=100), _admin: dict = Depends(require_admin)) -> list[HubRun]:
-    runs = HubSQLiteRepository(get_auth_repository().runtime).list_runs(limit)
+    runs = get_hub_repository().list_runs(limit)
     return [HubRun(**r) for r in runs]
 
 
 # ---------- Windows desktop agent protocol ----------
 async def _machine(agent_id: str, token: str) -> dict:
-    doc = AgentsSQLiteRepository(get_auth_repository().runtime).get_agent(agent_id)
+    doc = get_agents_repository().get_agent(agent_id)
     if not doc or doc.get("revoked") or not token or not doc.get("token_hash") or not hmac.compare_digest(hashlib.sha256(token.encode()).hexdigest(), doc["token_hash"]):
         raise HTTPException(status_code=401, detail="Ajan kimlik doğrulaması başarısız")
     from lib.agent_tokens import is_expired
@@ -626,14 +624,14 @@ async def desktop_claim(agent_id: str, request: Request, response: Response, x_a
         # Seamless renewal: the old token stays valid until its expiry, the client
         # stores the new one from this header. Atomic compare-and-swap on the hash.
         new_token, new_hash = mint()
-        if AgentsSQLiteRepository(get_auth_repository().runtime).renew_token(agent_id, m["token_hash"], new_hash, new_token_expiry()):
+        if get_agents_repository().renew_token(agent_id, m["token_hash"], new_hash, new_token_expiry()):
             response.headers["X-Agent-Token-Renewed"] = new_token
     now = utcnow()
-    AgentsSQLiteRepository(get_auth_repository().runtime).heartbeat(agent_id, now.isoformat(timespec="seconds"), None)
-    with_agents = HubSQLiteRepository(get_auth_repository().runtime)
-    stopped = [a["slug"] for a in HubSQLiteRepository(get_auth_repository().runtime).list_hub_agents()
+    get_agents_repository().heartbeat(agent_id, now.isoformat(timespec="seconds"), None)
+    with_agents = get_hub_repository()
+    stopped = [a["slug"] for a in get_hub_repository().list_hub_agents()
                if a.get("state") == "stopped" or not a.get("enabled", True)]
-    doc = HubSQLiteRepository(get_auth_repository().runtime).claim_desktop_task(agent_id, stopped, now)
+    doc = get_hub_repository().claim_desktop_task(agent_id, stopped, now)
     if not doc:
         return {"task": None}
     c = await en.get_conn(doc["agent_slug"])
@@ -647,7 +645,7 @@ async def desktop_claim(agent_id: str, request: Request, response: Response, x_a
 async def desktop_progress(agent_id: str, task_id: str, body: dict, request: Request, x_agent_token: str = Header(default="")) -> Response:
     await _machine(agent_id, x_agent_token)
     enforce_agent_limit(request, agent_id)
-    HubSQLiteRepository(get_auth_repository().runtime).update_desktop_progress(
+    get_hub_repository().update_desktop_progress(
         task_id, agent_id, max(0, min(99, int(body.get("progress", 0)))), str(body.get("note", ""))[:200])
     return Response(status_code=204)
 
@@ -658,7 +656,7 @@ async def desktop_result(agent_id: str, task_id: str, body: dict, request: Reque
     enforce_agent_limit(request, agent_id)
     if len(json.dumps(body, default=str)) > 300_000:
         raise HTTPException(status_code=413, detail="Sonuç çok büyük")
-    task = HubSQLiteRepository(get_auth_repository().runtime).get_desktop_task(task_id, agent_id)
+    task = get_hub_repository().get_desktop_task(task_id, agent_id)
     if not task:
         raise HTTPException(status_code=409, detail="Görev bu ajanda çalışmıyor")
     if body.get("needs_user"):

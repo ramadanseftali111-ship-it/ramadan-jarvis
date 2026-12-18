@@ -158,6 +158,12 @@ class SQLiteRuntime:
             else:
                 connection.commit()
 
+    @contextmanager
+    def transaction(self) -> Iterator[sqlite3.Connection]:
+        """Common contract alias. Preserves SQLite BEGIN IMMEDIATE semantics."""
+        with self.immediate_transaction() as connection:
+            yield connection
+
     def backup_to(self, destination: str | os.PathLike[str]) -> Path:
         destination_path = Path(destination).expanduser()
         destination_path.parent.mkdir(parents=True, exist_ok=True)

@@ -33,6 +33,16 @@ def _clear_cookies(response: Response) -> None:
         response.delete_cookie(name, path="/", secure=cookie_secure(), samesite="strict")
 
 
+def _integrity_errors() -> tuple[type[BaseException], ...]:
+    errors: list[type[BaseException]] = [sqlite3.IntegrityError]
+    try:
+        import psycopg
+        errors.append(psycopg.IntegrityError)
+    except Exception:
+        pass
+    return tuple(errors)
+
+
 @router.post("/auth/login", response_model=SessionInfo)
 async def login(body: LoginRequest, request: Request, response: Response) -> SessionInfo:
     username = body.username.strip().lower()
@@ -139,7 +149,7 @@ async def register(body: RegisterRequest) -> UserPublic:
     try:
         user = get_auth_repository().create_user(username=body.username, display_name=body.display_name,
                                                  role="operator", password_hash=hash_password(body.password))
-    except sqlite3.IntegrityError:
+    except _integrity_errors():
         raise HTTPException(status_code=409, detail="Bu kullanıcı adı zaten var")
     await record(actor=body.username, event="user.registered", entity_type="user", entity_id=user["id"],
                  summary=f"Yeni hesap kaydoldu: {body.username}", details={"role": "operator"})
@@ -173,7 +183,7 @@ async def create_user(body: UserCreate, admin: dict = Depends(require_admin)) ->
     try:
         user = get_auth_repository().create_user(username=body.username, display_name=body.display_name,
                                                  role=body.role, password_hash=hash_password(body.password))
-    except sqlite3.IntegrityError:
+    except _integrity_errors():
         if get_auth_repository().find_user_by_username(body.username):
             raise HTTPException(status_code=409, detail="Bu kullanıcı adı zaten var")
         raise
