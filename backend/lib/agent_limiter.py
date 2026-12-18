@@ -134,6 +134,67 @@ class SQLiteRateLimiter:
         _fallback.reset()
 
 
+class PostgresRateLimiter:
+    """Shared fixed-window limiter persisted in PostgreSQL (works across processes).
+
+    Uses the existing PostgresRuntime connection pool. Backend-selected by get_agent_limiter().
+    """
+
+    def __init__(self, limit: int, window_seconds: int, runtime=None) -> None:
+        if limit < 1 or window_seconds <= 0:
+            raise ValueError("limit and window must be positive")
+        self.limit = int(limit)
+        self.window = int(window_seconds)
+        self.runtime = runtime
+
+    def allow(self, key: str) -> tuple[bool, float]:
+        now = time.time()
+        window_start = int(now // self.window) * self.window
+        retry_after = float(window_start + self.window - now)
+        runtime = self.runtime
+        if runtime is None:
+            # Security: do not silently allow unlimited access when PG limiter is misconfigured.
+            return False, max(0.0, retry_after)
+        try:
+            with runtime.connect() as conn:
+                with conn.cursor() as cur:
+                    # Atomic fixed-window increment: only increments when under limit.
+                    cur.execute(
+                        """
+                        INSERT INTO rate_limit_windows(key, window_start, count, updated_at)
+                        VALUES (%s, %s, 1, %s)
+                        ON CONFLICT (key, window_start) DO UPDATE
+                        SET count = rate_limit_windows.count + 1, updated_at = EXCLUDED.updated_at
+                        WHERE rate_limit_windows.count < %s
+                        RETURNING count
+                        """,
+                        (key, window_start, now, self.limit),
+                    )
+                    row = cur.fetchone()
+                    # Opportunistic cleanup of old windows (best-effort, same window math as SQLite).
+                    cur.execute(
+                        "DELETE FROM rate_limit_windows WHERE window_start < %s",
+                        (window_start - self.window * 2,),
+                    )
+                    if row is not None:
+                        return True, 0.0
+                    return False, max(0.0, retry_after)
+        except Exception:
+            # Security: PostgreSQL mode must fail closed (no unlimited-access fallback).
+            return False, max(0.0, retry_after)
+
+    def reset(self) -> None:
+        runtime = self.runtime
+        if runtime is not None:
+            try:
+                with runtime.connect() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute("DELETE FROM rate_limit_windows")
+            except Exception:
+                pass
+        _fallback.reset()
+
+
 def _positive_env(name: str, default: int) -> int:
     try:
         return max(1, int(os.environ.get(name, str(default))))
@@ -144,14 +205,60 @@ def _positive_env(name: str, default: int) -> int:
 _limit = _positive_env("JARVIS_AGENT_RATE_LIMIT", 120)
 _window = _positive_env("JARVIS_AGENT_RATE_WINDOW", 60)
 _fallback = SlidingWindowLimiter(_limit, _window)
-agent_limiter = SQLiteRateLimiter(_limit, _window)
+_limiter = None
+_limiter_lock = threading.Lock()
+
+
+def get_agent_limiter():
+    """Return backend-aware agent limiter (SQLite default, Postgres when configured)."""
+    global _limiter
+    if _limiter is not None:
+        return _limiter
+    with _limiter_lock:
+        if _limiter is not None:
+            return _limiter
+        from lib.config import validate_postgres_config
+        backend = validate_postgres_config()
+        if backend == "postgres":
+            from lib.db_backend import get_database_runtime
+            _limiter = PostgresRateLimiter(_limit, _window, runtime=get_database_runtime())
+        else:
+            _limiter = SQLiteRateLimiter(_limit, _window)
+        return _limiter
+
+
+def reset_agent_limiter_for_tests() -> None:
+    """Reset cached limiter (used by db_backend test reset)."""
+    global _limiter
+    with _limiter_lock:
+        lim = _limiter
+        _limiter = None
+    if lim is not None and hasattr(lim, "reset"):
+        try:
+            lim.reset()
+        except Exception:
+            pass
+
+
+class _AgentLimiterProxy:
+    def allow(self, key: str):
+        return get_agent_limiter().allow(key)
+
+    def reset(self):
+        reset_agent_limiter_for_tests()
+
+
+agent_limiter = _AgentLimiterProxy()
 
 
 def enforce_agent_limit(request, agent_id: str) -> None:
     """Raises 429 (with Retry-After) when one agent floods an endpoint from one IP."""
     from lib.security import client_ip
 
-    allowed, retry_after = agent_limiter.allow(f"{agent_id}|{client_ip(request)}")
+    limiter = agent_limiter
+    if isinstance(limiter, _AgentLimiterProxy):
+        limiter = get_agent_limiter()
+    allowed, retry_after = limiter.allow(f"{agent_id}|{client_ip(request)}")
     if not allowed:
-        raise HTTPException(status_code=429, detail="Çok fazla istek; kısa süre sonra tekrar deneyin",
+        raise HTTPException(status_code=429, detail="?ok fazla istek; k?sa s?re sonra tekrar deneyin",
                             headers={"Retry-After": str(int(retry_after) + 1)})
