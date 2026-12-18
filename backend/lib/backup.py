@@ -167,24 +167,62 @@ def _due(runtime: SQLiteRuntime, hours: float) -> bool:
     return (datetime.now(timezone.utc) - newest).total_seconds() >= hours * 3600
 
 
+def _due_postgres(runtime, hours: float) -> bool:
+    rows = list_postgres_backups(runtime)
+    if not rows:
+        return True
+    directory = backup_dir_for_postgres(runtime)
+    for row in rows:
+        name = row.get("name")
+        if not name:
+            continue
+        path = directory / Path(name).name
+        try:
+            _verify_postgres_dump(path)
+        except Exception:
+            continue
+        newest = datetime.fromisoformat(row["modified"])
+        return (datetime.now(timezone.utc) - newest).total_seconds() >= hours * 3600
+    return True
+
+
 async def backup_loop(runtime) -> None:
     """Periodic backup task started by the server lifespan.
 
-    SQLite only. PostgreSQL mode is not enabled by startup gate; if reached with a non-SQLite
-    runtime, this loop becomes a no-op (safe) instead of running SQLite backup code.
+    SQLite: local file backup (online backup API).
+    PostgreSQL: pg_dump custom-format backup when runtime/config is available.
+    Unknown runtime: safe no-op.
     """
-    if not isinstance(runtime, SQLiteRuntime):
-        log.warning("backup loop skipped: unsupported runtime for SQLite backup loop")
-        return
-    while True:
-        try:
-            if await asyncio.to_thread(_due, runtime, _hours()):
-                path = await asyncio.to_thread(create_backup, runtime)
-                log.info("veritaban�� yede�Yi al��nd��: %s", path.name)
-        except Exception:
-            log.exception("veritaban�� yede�Yi al��namad��")
-        await asyncio.sleep(3600)
+    if isinstance(runtime, SQLiteRuntime):
+        while True:
+            try:
+                if await asyncio.to_thread(_due, runtime, _hours()):
+                    path = await asyncio.to_thread(create_backup, runtime)
+                    log.info("veritabani yedegi alindi: %s", path.name)
+            except Exception:
+                log.exception("veritabani yedegi alinamadi")
+            await asyncio.sleep(3600)
 
+    try:
+        from lib.postgres_runtime import PostgresRuntime
+    except Exception:
+        PostgresRuntime = None  # type: ignore[assignment]
+
+    if PostgresRuntime is not None and isinstance(runtime, PostgresRuntime):
+        while True:
+            try:
+                url = _pg_database_url(runtime)
+                if not url:
+                    log.warning("postgres backup skipped: DATABASE_URL missing")
+                elif await asyncio.to_thread(_due_postgres, runtime, _hours()):
+                    path = await asyncio.to_thread(create_postgres_backup, runtime)
+                    log.info("postgres veritabani yedegi alindi: %s", path.name)
+            except Exception:
+                log.exception("postgres veritabani yedegi alinamadi")
+            await asyncio.sleep(3600)
+
+    log.warning("backup loop skipped: unsupported runtime for backup loop")
+    return
 
 # ---------------- PostgreSQL (separate, guarded) ----------------
 
@@ -265,28 +303,31 @@ def create_postgres_backup(runtime=None, *, keep: int | None = None, runner=subp
     directory = backup_dir_for_postgres(runtime)
     directory.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%f")
-    target = directory / f"{PG_PREFIX}{stamp}.dump"
-    cmd = [_pg_dump_exe(), "--format=custom", "--file", str(target), "--dbname", url]
+    final_target = directory / f"{PG_PREFIX}{stamp}.dump"
+    tmp_target = directory / f"{PG_PREFIX}{stamp}.tmp"
+    cmd = [_pg_dump_exe(), "--format=custom", "--file", str(tmp_target), "--dbname", url]
     try:
         result = runner(cmd, capture_output=True, text=True, check=False)
     except FileNotFoundError as e:
-        target.unlink(missing_ok=True)
+        tmp_target.unlink(missing_ok=True)
         raise RuntimeError("pg_dump executable not found") from e
     except Exception:
-        target.unlink(missing_ok=True)
+        tmp_target.unlink(missing_ok=True)
         raise
     if getattr(result, "returncode", 1) != 0:
-        target.unlink(missing_ok=True)
+        tmp_target.unlink(missing_ok=True)
         err = (getattr(result, "stderr", "") or "").strip()
         safe_err = err.replace(url, "<redacted-database-url>")
         raise RuntimeError(f"pg_dump failed: {safe_err[:500]}")
     try:
-        _verify_postgres_dump(target)
+        _verify_postgres_dump(tmp_target)
+        os.replace(tmp_target, final_target)
     except Exception:
-        target.unlink(missing_ok=True)
+        tmp_target.unlink(missing_ok=True)
+        final_target.unlink(missing_ok=True)
         raise
     prune_postgres_backups(directory, keep if keep is not None else _keep())
-    return target
+    return final_target
 
 
 def restore_postgres_backup(runtime=None, name: str = "", *, confirm: str = "", runner=subprocess.run) -> dict:

@@ -6,10 +6,13 @@ Not wired into app startup. SQLite remains default.
 from __future__ import annotations
 
 import hashlib
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 
 from lib.postgres_runtime import PostgresRuntime, PostgresRuntimeError
+
+log = logging.getLogger("jarvis.db.migrations")
 
 
 MIGRATIONS_DIR = Path(__file__).resolve().parents[1] / "migrations" / "postgres"
@@ -154,6 +157,8 @@ def apply_migrations(runtime: PostgresRuntime, migrations_dir: Path | None = Non
                 except Exception:
                     pass
             _verify_applied_checksums(migrations, existing)
+            pending = [m.version for m in migrations if m.version not in existing]
+            log.info("postgres migrations: start (total=%s pending=%s applied_existing=%s)", len(migrations), len(pending), len(existing))
 
             for mig in migrations:
                 row = existing.get(mig.version)
@@ -170,6 +175,7 @@ def apply_migrations(runtime: PostgresRuntime, migrations_dir: Path | None = Non
                     continue
 
                 statements = _split_sql(mig.path.read_text(encoding="utf-8-sig"))
+                log.info("postgres migration apply: version=%s name=%s", mig.version, mig.name)
                 with conn.transaction():
                     with conn.cursor() as cur:
                         for stmt in statements:
@@ -183,6 +189,7 @@ def apply_migrations(runtime: PostgresRuntime, migrations_dir: Path | None = Non
                             (mig.version, mig.name, mig.checksum),
                         )
                 applied.append(mig.version)
+                log.info("postgres migration applied: version=%s name=%s", mig.version, mig.name)
         finally:
             try:
                 # Release lock on a clean connection state.
@@ -200,4 +207,6 @@ def apply_migrations(runtime: PostgresRuntime, migrations_dir: Path | None = Non
         except Exception:
             pass
 
-    return {"applied": applied, "skipped": skipped, "total": len(migrations)}
+    result = {"applied": applied, "skipped": skipped, "total": len(migrations)}
+    log.info("postgres migrations: complete (applied=%s skipped=%s total=%s)", len(applied), len(skipped), len(migrations))
+    return result

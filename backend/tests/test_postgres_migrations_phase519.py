@@ -341,3 +341,16 @@ def test_concurrent_runners_are_serialized(tmp_path):
     assert applied_counts == [0, 1]
     assert len(shared_rows) == 1
     assert state["max_parallel"] == 1
+
+def test_apply_migrations_logs_start_apply_complete(tmp_path, caplog):
+    _write_migration(tmp_path, "0001", "init", "CREATE TABLE IF NOT EXISTS t1(id TEXT);")
+    conn = FakeConn()
+    runtime = FakeRuntime(conn)
+    with caplog.at_level("INFO", logger="jarvis.db.migrations"):
+        r = apply_migrations(runtime, migrations_dir=tmp_path)
+    assert r["applied"] == ["0001"]
+    messages = [rec.message for rec in caplog.records]
+    assert any("postgres migrations: start" in m for m in messages)
+    assert any("postgres migration apply: version=0001" in m for m in messages)
+    assert any("postgres migration applied: version=0001" in m for m in messages)
+    assert any("postgres migrations: complete" in m for m in messages)
