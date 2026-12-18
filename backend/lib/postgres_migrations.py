@@ -162,7 +162,7 @@ def apply_migrations(runtime: PostgresRuntime, migrations_dir: Path | None = Non
                     skipped.append(mig.version)
                     continue
 
-                statements = _split_sql(mig.path.read_text(encoding="utf-8"))
+                statements = _split_sql(mig.path.read_text(encoding="utf-8-sig"))
                 with conn.transaction():
                     with conn.cursor() as cur:
                         for stmt in statements:
