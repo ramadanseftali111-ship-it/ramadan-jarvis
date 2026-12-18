@@ -9,6 +9,8 @@
     healthCheckPath: /api/meta
     autoDeploy: false
     envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
       - key: JARVIS_MODE
         value: cloud
       - key: JARVIS_DB_BACKEND
