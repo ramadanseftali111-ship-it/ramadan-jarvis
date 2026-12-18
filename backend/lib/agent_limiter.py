@@ -156,7 +156,9 @@ class PostgresRateLimiter:
             # Security: do not silently allow unlimited access when PG limiter is misconfigured.
             return False, max(0.0, retry_after)
         try:
-            with runtime.connect() as conn:
+            tx = getattr(runtime, "transaction", None)
+            ctx = tx() if callable(tx) else runtime.connect()
+            with ctx as conn:
                 with conn.cursor() as cur:
                     # Atomic fixed-window increment: only increments when under limit.
                     cur.execute(
@@ -176,9 +178,9 @@ class PostgresRateLimiter:
                         "DELETE FROM rate_limit_windows WHERE window_start < %s",
                         (window_start - self.window * 2,),
                     )
-                    if row is not None:
-                        return True, 0.0
-                    return False, max(0.0, retry_after)
+            if row is not None:
+                return True, 0.0
+            return False, max(0.0, retry_after)
         except Exception:
             # Security: PostgreSQL mode must fail closed (no unlimited-access fallback).
             return False, max(0.0, retry_after)
@@ -187,7 +189,9 @@ class PostgresRateLimiter:
         runtime = self.runtime
         if runtime is not None:
             try:
-                with runtime.connect() as conn:
+                tx = getattr(runtime, "transaction", None)
+                ctx = tx() if callable(tx) else runtime.connect()
+                with ctx as conn:
                     with conn.cursor() as cur:
                         cur.execute("DELETE FROM rate_limit_windows")
             except Exception:
