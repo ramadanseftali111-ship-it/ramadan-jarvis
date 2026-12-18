@@ -146,6 +146,13 @@ def apply_migrations(runtime: PostgresRuntime, migrations_dir: Path | None = Non
             with conn.transaction():
                 ensure_migrations_table(conn)
             existing = applied_migrations(conn)
+            try:
+                conn.commit()  # close implicit read tx; migration txs must be top-level
+            except Exception:
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
             _verify_applied_checksums(migrations, existing)
 
             for mig in migrations:
@@ -178,7 +185,7 @@ def apply_migrations(runtime: PostgresRuntime, migrations_dir: Path | None = Non
                 applied.append(mig.version)
         finally:
             try:
-                # If a failed transaction left the session aborted, clear it before unlock.
+                # Release lock on a clean connection state.
                 try:
                     conn.rollback()
                 except Exception:

@@ -116,17 +116,23 @@ class PostgresRuntime:
             if self._pool is None:
                 try:
                     self._pool = self.create_pool()
-                except PostgresRuntimeError:
-                    raise
                 except Exception as exc:
                     raise self._safe_error("Failed to create PostgreSQL pool", exc) from exc
             pool = self._pool
         try:
-            if not getattr(pool, "opened", False) and not getattr(pool, "closed", False):
-                pool.open()
-        except PostgresRuntimeError:
-            raise
+            is_closed = bool(getattr(pool, "closed", False))
+            if is_closed:
+                with self._lock:
+                    self._pool = self.create_pool()
+                    pool = self._pool
+            is_opened = bool(getattr(pool, "opened", False))
+            open_fn = getattr(pool, "open", None)
+            if callable(open_fn) and not is_opened:
+                open_fn()
         except Exception as exc:
+            msg = str(exc).lower()
+            if "already open" in msg or "already opened" in msg:
+                return
             raise self._safe_error("Failed to open PostgreSQL pool", exc) from exc
 
     def close(self) -> None:
