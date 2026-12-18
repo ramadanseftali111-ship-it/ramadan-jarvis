@@ -1,0 +1,87 @@
+﻿name: PostgreSQL Real Tests (Isolated)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-real-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: meris_test_db
+          POSTGRES_USER: meris_test
+          POSTGRES_PASSWORD: meris_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U meris_test -d meris_test_db"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      # Isolated ephemeral DB only (GitHub Actions service container). Not production.
+      DATABASE_URL: postgresql://meris_test:meris_test@localhost:5432/meris_test_db?sslmode=disable
+      MERIS_PG_TEST_CONFIRM: I_UNDERSTAND_THIS_IS_ISOLATED_TEST_DB
+      PYTHONUNBUFFERED: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Wait for PostgreSQL
+        run: |
+          python - <<'PY'
+          import os, time
+          import psycopg
+          dsn = os.environ["DATABASE_URL"]
+          deadline = time.time() + 60
+          last = None
+          while time.time() < deadline:
+              try:
+                  with psycopg.connect(dsn, connect_timeout=5) as conn:
+                      with conn.cursor() as cur:
+                          cur.execute("SELECT 1")
+                          print("postgres_ready")
+                          raise SystemExit(0)
+              except Exception as e:
+                  last = type(e).__name__
+                  time.sleep(2)
+          raise SystemExit(f"postgres_not_ready:{last}")
+          PY
+
+      - name: Run PostgreSQL migration tests (mock/fake)
+        run: |
+          python -m pytest -q backend/tests/test_postgres_migrations_phase517.py backend/tests/test_postgres_migrations_phase519.py backend/tests/test_postgres_runtime_phase1.py --tb=short
+
+      - name: Run real PostgreSQL smoke/concurrency tests (isolated DB)
+        run: |
+          python -m pytest -q \
+            backend/tests/test_agent_limiter_postgres_phase534.py \
+            backend/tests/test_agents_postgres_repository_phase526.py \
+            backend/tests/test_apk_postgres_repository_phase532.py \
+            backend/tests/test_audit_postgres_repository_phase527.py \
+            backend/tests/test_auth_postgres_repository_phase523.py \
+            backend/tests/test_core_postgres_repository_phase530.py \
+            backend/tests/test_data_postgres_repository_phase531.py \
+            backend/tests/test_hub_postgres_repository_phase528.py \
+            backend/tests/test_settings_postgres_repository_phase529.py \
+            backend/tests/test_tasks_postgres_repository_phase525.py \
+            --tb=short
