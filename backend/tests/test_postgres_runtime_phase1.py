@@ -42,7 +42,8 @@ def test_selector_returns_postgres_runtime_skeleton_when_config_valid(monkeypatc
     get_database_runtime.cache_clear()
 
 
-def test_postgres_runtime_requires_database_url():
+def test_postgres_runtime_requires_database_url(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
     with pytest.raises(PostgresRuntimeError, match="DATABASE_URL is required"):
         PostgresRuntime(dsn="")
 
